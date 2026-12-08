@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T17:13:17.020839+00:00",
+  "selection": "Compare Kotlin overrides of Java reference-array declarations, including named and anonymous dispatch, projections, nested generic substitution, root and component nullability, JVM callers, and three unchanged AndroidBible files.",
+  "compiler": {
+    "source_revision": "c8338aa1d5e314cb065c51a6432def8d618e23af",
+    "binary_sha256": "7e2fc515c1d58b093f43732ff90373ec6ef977087e8e04d152f5e5daf1eac242"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/annotation_declarations.rs": "18ae8cb370bb3c715a40af1e69761e31b9188f36cd9e0b22bca081a91a1173fa",
+    "src/check_anonymous.rs": "64d643b9ee330bc1d57a73f52cdc421ce1b2668a6fbf3716faddef8d06f93602",
+    "src/check_constructor_inference.rs": "23c9ec4d3aae3d9ff5a462e3a2a5fcb3603fc4be10eafa4dd3126652afead1bc",
+    "src/check_declarations.rs": "089650b64b0386db79558d3046cb374f6370f9392b7f84c2ef97d2c65d2c8615",
+    "src/check_functions.rs": "e138d0f8851b2bc20e7f967d189107188cf67648d36c6cd5e130dbba4878788f",
+    "src/check_interfaces.rs": "4fd271c330d3a2f6f11e58ac19d43089939b67e7a39cdc1789735f8fa87c0900",
+    "src/check_objects.rs": "9386caf7af00cce8a44e6d54b0ef04c1bf7e3cd51ff49eccf39b94adcd4c4e35",
+    "src/check_relations.rs": "1fa5790e1f737bf9973ca643ed011f8a2dfca4b19f54f9de45f94b486d29ba49",
+    "src/classpath.rs": "4bfc18c143ed2a2cad70d292b9c84310fa7721463c24260428c50d48e9cd164c",
+    "src/classpath/inline_defaults.rs": "772f220bcdeb6f374c09ffcef8fed0c2968c6a31ab64810cbe7b4be81c0ab05f",
+    "src/classpath/metadata.rs": "23029353076cd15edd6d4da3e6ba35e51edfce13c35aa7c956601f3d32c5d5f3",
+    "src/classpath/signature.rs": "96c8fa0fc34552073cd36191f96d32c4a5fcd9fa17ec63df77b12606639e4920",
+    "src/classpath/source.rs": "5596f4d73563df1a583b1744845159b8ad491a18d94a3e14c4dbeb4cf245f08a",
+    "src/classpath/source_enums.rs": "5341647e4f84d213167f97ac811b8a02acea816515e37074cfa0d0fee06d3de6",
+    "src/compiled_inline.rs": "d2d242e7606fed3f18873d06feb6f7a2d8f1c986e358396487c02e8fcbc38558",
+    "tests/java_array_overrides.rs": "f62c5e56b3c5be766a66f050f0138dda6c3d6b53f9db64bc643ad990f9d721a6",
+    "tests/java_array_overrides/BoxedSubstitutedProjection.kt": "0aa4412dec2c4280eb14b3cd5c2b06e1133feb73f781d023df3235200857ab32",
+    "tests/java_array_overrides/Caller.java": "c3a106a008590628c56f5a51abe53f58321b4e8bd639ab4d9427263b96b66b41",
+    "tests/java_array_overrides/Consumer.kt": "44e26384d761e3b7465aab8ff30f80601e311509815f21b7b5fa8bbe2356f0be",
+    "tests/java_array_overrides/KotlinAnonymousProjection.kt": "5893c4ed9dbedd13a1843dbc1b9f595ffe9f8f4c7a95799ddc0a803208e9bff5",
+    "tests/java_array_overrides/KotlinLibrary.kt": "ae0a3b98cb529c15713e8588e487ca86942b368163e406f897587fd4087356eb",
+    "tests/java_array_overrides/KotlinNullableComponent.kt": "1a53ee1314716289bb36ab18a7f2c2262d2b36f5b20adebbc150dc6edbb7c6ee",
+    "tests/java_array_overrides/KotlinNullableRoot.kt": "d8f061e2fa14c448cc2834606637cef613294c2870c09e730b8d7d24c4161359",
+    "tests/java_array_overrides/KotlinProjection.kt": "22f03e504f9e726cb862c8e5c2d55e1faa090aeed38782849aa4f8bc6e888419",
+    "tests/java_array_overrides/NullableRequiredParameter.kt": "1a9b6775ee0dc47ff7347c3f9d032ad06a1f93b29740a735129117757d763a00",
+    "tests/java_array_overrides/NullableRequiredReturn.kt": "b9dba05e377de8c2a801123e52115616eb6aebfba4417da54d4c2d1c870372dd",
+    "tests/java_array_overrides/NullableStrictComponent.kt": "7c8daf7e7a522d1c3322b75111af142550e603e99abd1eb59ba1101d9c67aa1d",
+    "tests/java_array_overrides/SubstitutedProjection.kt": "6076cdf43a9bf1b1f2c9dfa4577e82eb9d8dc52791fa66ebe68c9b5937185a1f",
+    "tests/java_array_overrides/WrongDepth.kt": "a2db9296d7f72473e2b091dd3b3edd01272b5bbdd339659710780127eb2b12bd",
+    "tests/java_array_overrides/WrongElement.kt": "ffb20235343f1787d949cc1b040e2bcda321ab53bd727bc28d3fdb80b8e42c14",
+    "tests/java_array_overrides/java/javax/annotation/Nonnull.java": "63872e6f80a44bb594614f777bcdcae861fe3c36aba197692067a2a590d55131",
+    "tests/java_array_overrides/java/javax/annotation/meta/TypeQualifierDefault.java": "c2abf3f90682d89ba5393d9274aeacd2869f49814bde7f3d5962daad69bf247d",
+    "tests/java_array_overrides/java/kotlin/annotations/jvm/MigrationStatus.java": "f603dff1d1ced39386e267a45f17c1b0fad7ec3043a5fc0015d7737f286ab256",
+    "tests/java_array_overrides/java/kotlin/annotations/jvm/UnderMigration.java": "9576073f7bc40c5256ebdf0ae9967b908340b12d6dd5ca01398190ec5fc2b19c",
+    "tests/java_array_overrides/java/platformapi/ArrayApi.java": "515804b5a3c2307aa9d8fe6a72ca05a4f5f074ef781c0d3064c0c13ce0ae8e9b",
+    "tests/java_array_overrides/java/platformapi/Box.java": "d8f6b59e7a432016eea39ba7469838d94d3d3eaf6edcfb7f54faf0de002e3c0d",
+    "tests/java_array_overrides/java/platformapi/BoxedArrays.java": "d374f19f58d6c917bdefe91749926e80f97025f8c0dbda1535271f91d4a0721b",
+    "tests/java_array_overrides/java/platformapi/GenericArrays.java": "6210ffcdca522f887aedf3a59ddd2718b89a6d627e9a67c6bed88a8465b14bc2",
+    "tests/java_array_overrides/java/qualifiers/Required.java": "9aa0e67e5fb192eaf84ff9e4362d08433dba03837effd50a1f2f95e707dfc87d",
+    "tests/java_array_overrides/java/strictarrays/StrictApi.java": "c1c9d2e2ab381b9409e0f8116c0ea44446c144fd0b389c8ba8a3f7467cfdf255",
+    "tests/java_array_overrides/java/strictarrays/package-info.java": "468fd86aa76a4288cd0f1b444898751157e3094707d9fe100360a21b6474f904"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test java_array_overrides"
+  ],
+  "limitations": [
+    "AndroidBible compilation and runtime evidence covers the three named original sources and their two original test classes. Kotlin-declared array projections retain their own type constraints."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/352-korrust.log",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/352-kotlin.log",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/359-korrust.log",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/359-kotlin.log",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/androidbible-junit.json",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/androidbible.json",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/clippy.log",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/feature.log",
+    "reports/correctness/2026-12-08T171317Z-java-array-overrides/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}
