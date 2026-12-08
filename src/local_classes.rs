@@ -232,7 +232,8 @@ impl Lowering {
                         **statement = value;
                     }
                 }
-                StatementKind::Let(name, _, ty, value) => {
+                StatementKind::Let(name, _, ty, value)
+                | StatementKind::DelegatedLocal(name, _, ty, value) => {
                     if let Some(ty) = ty {
                         self.ty(ty, &scope, offset)?;
                     }

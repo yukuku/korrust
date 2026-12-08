@@ -316,6 +316,7 @@ impl Checker<'_> {
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let lambdas = self.lambdas.borrow().len();
+            let local_properties_lambdas = self.classpath.local_property_snapshot();
             let local_name = format!("this@<implicit{}>", receiver.slot);
             self.scopes
                 .push(HashMap::from([(local_name.clone(), receiver)]));
@@ -339,6 +340,8 @@ impl Checker<'_> {
                     self.initialized = initialized;
                     self.refinements = refinements;
                     self.lambdas.borrow_mut().truncate(lambdas);
+                    self.classpath
+                        .restore_local_properties(local_properties_lambdas.clone());
                 }
                 Err(error) => return Err(error),
             }
@@ -432,6 +435,7 @@ impl Checker<'_> {
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let lambdas = self.lambdas.borrow().len();
+            let local_properties_lambdas = self.classpath.local_property_snapshot();
             let local_name = format!("this@<implicit{}>", receiver.slot);
             self.scopes
                 .push(HashMap::from([(local_name.clone(), receiver)]));
@@ -477,6 +481,8 @@ impl Checker<'_> {
                     self.initialized = initialized;
                     self.refinements = refinements;
                     self.lambdas.borrow_mut().truncate(lambdas);
+                    self.classpath
+                        .restore_local_properties(local_properties_lambdas.clone());
                 }
                 Err(error) => return Err(error),
             }
@@ -494,6 +500,7 @@ impl Checker<'_> {
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let lambdas = self.lambdas.borrow().len();
+            let local_properties_lambdas = self.classpath.local_property_snapshot();
             let local_name = format!("this@<implicit{}>", receiver.slot);
             self.scopes
                 .push(HashMap::from([(local_name.clone(), receiver)]));
@@ -519,6 +526,8 @@ impl Checker<'_> {
                     self.initialized = initialized;
                     self.refinements = refinements;
                     self.lambdas.borrow_mut().truncate(lambdas);
+                    self.classpath
+                        .restore_local_properties(local_properties_lambdas.clone());
                 }
                 Err(error) => return Err(error),
             }
@@ -618,6 +627,7 @@ impl Checker<'_> {
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let lambdas = self.lambdas.borrow().len();
+            let local_properties_lambdas = self.classpath.local_property_snapshot();
             for method in &mut methods {
                 let library = method.library.as_mut().unwrap();
                 let extension = library.receiver.take().unwrap();
@@ -685,6 +695,8 @@ impl Checker<'_> {
             self.initialized = initialized;
             self.refinements = refinements;
             self.lambdas.borrow_mut().truncate(lambdas);
+            self.classpath
+                .restore_local_properties(local_properties_lambdas.clone());
         }
         Ok(None)
     }

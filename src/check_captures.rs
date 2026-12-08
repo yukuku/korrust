@@ -155,7 +155,8 @@ pub(super) fn statement_names(statements: &[syntax::Statement], names: &mut Hash
                     statement_names(body, names);
                 }
             }
-            StatementKind::Let(_, _, _, expr)
+            StatementKind::DelegatedLocal(_, _, _, expr)
+            | StatementKind::Let(_, _, _, expr)
             | StatementKind::Throw(expr)
             | StatementKind::Expression(expr) => expression_names(expr, names),
             StatementKind::Assign(name, expr)
@@ -285,7 +286,8 @@ pub(super) fn lambda_capture_names(statements: &[syntax::Statement]) -> HashSet<
                 StatementKind::Block(body) => visit(body, names),
                 StatementKind::Labeled(_, body) => visit(std::slice::from_ref(body), names),
                 StatementKind::Destructure(_, _, value) => expr(value, names),
-                StatementKind::Let(_, _, _, e)
+                StatementKind::DelegatedLocal(_, _, _, e)
+                | StatementKind::Let(_, _, _, e)
                 | StatementKind::Assign(_, e)
                 | StatementKind::AddAssign(_, e)
                 | StatementKind::CompoundAssign(_, _, e)
@@ -651,7 +653,8 @@ fn free_names_mode(
                         body_names(body, &mut bound, free, writes_only);
                     }
                 }
-                StatementKind::Let(name, _, _, expr) => {
+                StatementKind::Let(name, _, _, expr)
+                | StatementKind::DelegatedLocal(name, _, _, expr) => {
                     expression(expr, bound, free, writes_only);
                     bound.insert(name.clone());
                 }

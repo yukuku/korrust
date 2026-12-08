@@ -2,6 +2,23 @@ use super::*;
 
 impl Checker<'_> {
     pub(super) fn callable_reference(&mut self, expr: &Expr, expected: &Type) -> Result<Value> {
+        if let ExprKind::CallableReference {
+            receiver: None,
+            name,
+        } = &expr.kind
+        {
+            if self.local_delegate_binding(name).is_some() {
+                return Err(Diagnostic::new(
+                    expr.offset,
+                    "References to local delegated properties are unsupported",
+                )
+                .with_kind(
+                    crate::DiagnosticKind::UnsupportedLanguage,
+                    "LOCAL_DELEGATED_REFERENCE_UNSUPPORTED",
+                ));
+            }
+        }
+
         let (value, binding) =
             self.with_reference_target(expr, expected, |checker, lambda, suspend_| {
                 if suspend_ {

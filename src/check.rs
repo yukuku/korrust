@@ -32,6 +32,8 @@ mod declarations;
 mod delegates;
 #[path = "check_enums.rs"]
 pub(crate) mod enums;
+#[path = "check_local_delegates.rs"]
+mod local_delegates;
 use declarations::check_class;
 #[path = "check_variant_signatures.rs"]
 mod variant_signatures;
@@ -767,6 +769,7 @@ struct Checker<'a> {
     captured: HashMap<String, (String, Type)>,
     captured_cells: HashMap<String, Type>,
     local_defaults: LocalDefaultBindings,
+    local_delegates: HashMap<u8, local_delegates::Binding>,
     cells: HashMap<u8, String>,
     cell_names: HashSet<String>,
     changing_cells: HashSet<u8>,
@@ -1133,9 +1136,9 @@ impl Checker<'_> {
             if (op == "is" && truth) || (op == "!is" && !truth) {
                 if let ExprKind::Name(name) = &value.kind {
                     if let Some(local) = self.local(name) {
-                        if !local.mutable
-                            || matches!(local.ty, Type::Nullable(ref inner) if inner.is_reference())
-                                && self.refinement_stable(&local)
+                        if self.refinement_stable(&local)
+                            && (!local.mutable
+                                || matches!(local.ty, Type::Nullable(ref inner) if inner.is_reference()))
                         {
                             if let Ok(target) = self.resolve(target, condition.offset) {
                                 self.refinements.insert(local.slot.into(), target);
@@ -1177,9 +1180,9 @@ impl Checker<'_> {
                     || (matches!(op.as_str(), "==" | "===") && !truth)
                 {
                     if let Some(local) = self.local(name) {
-                        if !local.mutable
-                            || matches!(local.ty, Type::Nullable(ref inner) if inner.is_reference())
-                                && self.refinement_stable(&local)
+                        if self.refinement_stable(&local)
+                            && (!local.mutable
+                                || matches!(local.ty, Type::Nullable(ref inner) if inner.is_reference()))
                         {
                             let known = self
                                 .refinements
@@ -1222,6 +1225,7 @@ impl Checker<'_> {
         let initialized = self.initialized.clone();
         let changing_cells = self.changing_cells.clone();
         let lambda_count = self.lambdas.borrow().len();
+        let local_properties_lambda_count = self.classpath.local_property_snapshot();
         let mut score = 0;
         let result = (|| {
             for (arg, i) in args.iter().zip(mapping) {
@@ -1243,6 +1247,8 @@ impl Checker<'_> {
         ReturnContext::restore(return_checkpoint);
         self.restore_builder_checkpoint(builder_checkpoint);
         self.lambdas.borrow_mut().truncate(lambda_count);
+        self.classpath
+            .restore_local_properties(local_properties_lambda_count.clone());
         self.contract_facts = saved_contract_facts;
         self.contract_registration = saved_contract_registration;
         self.next = before;
@@ -1273,6 +1279,7 @@ impl Checker<'_> {
             let saved_contract_facts = self.contract_facts.clone();
             let next = self.next;
             let count = self.lambdas.borrow().len();
+            let local_properties_count = self.classpath.local_property_snapshot();
             let builder_checkpoint = self.builder_checkpoint();
             let specialized = self.specialize_source(*id, args, explicit, offset);
             self.restore_builder_checkpoint(builder_checkpoint);
@@ -1280,6 +1287,8 @@ impl Checker<'_> {
             self.contract_registration = saved_contract_registration;
             self.next = next;
             self.lambdas.borrow_mut().truncate(count);
+            self.classpath
+                .restore_local_properties(local_properties_count.clone());
             let (params, _) = match specialized {
                 Ok(signature) => signature,
                 Err(error) => {
@@ -1397,6 +1406,7 @@ impl Checker<'_> {
             let saved_contract_facts = self.contract_facts.clone();
             let next = self.next;
             let count = self.lambdas.borrow().len();
+            let local_properties_count = self.classpath.local_property_snapshot();
             let changing_cells = self.changing_cells.clone();
             let builder_checkpoint = self.builder_checkpoint();
             let specialized =
@@ -1406,6 +1416,8 @@ impl Checker<'_> {
             self.contract_registration = saved_contract_registration;
             self.next = next;
             self.lambdas.borrow_mut().truncate(count);
+            self.classpath
+                .restore_local_properties(local_properties_count.clone());
             self.changing_cells = changing_cells;
             let method = match specialized {
                 Ok(method) => method,
@@ -3465,6 +3477,7 @@ impl Checker<'_> {
         let saved_initialized = self.initialized.clone();
         let saved_refinements = self.refinements.clone();
         let saved_lambdas = self.lambdas.borrow().len();
+        let local_properties_saved_lambdas = self.classpath.local_property_snapshot();
         if let Ok(value) = self.value(receiver) {
             if let Some(value) = self.extension_property_set(value, name, expr, offset)? {
                 return Ok(Statement::Expression(value));
@@ -3476,6 +3489,8 @@ impl Checker<'_> {
         self.initialized = saved_initialized;
         self.refinements = saved_refinements;
         self.lambdas.borrow_mut().truncate(saved_lambdas);
+        self.classpath
+            .restore_local_properties(local_properties_saved_lambdas.clone());
         if self.extension_receivers.is_empty()
             && matches!(&receiver.kind,ExprKind::Name(n) if n=="this")
         {
@@ -4055,6 +4070,7 @@ impl Checker<'_> {
             ));
         }
         let slot = self.allocate_typed_slot(&ty, offset)?;
+        self.local_delegates.remove(&slot);
         self.local_defaults.remove(&(Some(slot), name.to_owned()));
         self.initialized.insert(slot);
         self.scopes
@@ -4119,6 +4135,17 @@ impl Checker<'_> {
                 ));
             }
             let typed = match &statement.kind {
+                StatementKind::DelegatedLocal(name, mutable, annotation, expr) => {
+                    body.extend(self.declare_local_delegate(
+                        name,
+                        *mutable,
+                        annotation.as_ref(),
+                        expr,
+                        offset,
+                    )?);
+                    continue;
+                }
+
                 StatementKind::LocalClass(_) => {
                     return Err(Diagnostic::new(
                         offset,
@@ -4336,6 +4363,26 @@ impl Checker<'_> {
                     }
                 }
                 StatementKind::Assign(name, expr) => {
+                    if let Some(binding) = self.local_delegate_binding(name) {
+                        if binding.plan.set.is_none() {
+                            return Err(Diagnostic::new(offset, "Cannot reassign delegated val")
+                                .with_kind(
+                                    crate::DiagnosticKind::InvalidKotlin,
+                                    "VAL_REASSIGNMENT",
+                                ));
+                        }
+                        let value = self.expected_value(expr, &binding.plan.property_type)?;
+                        if control::expression_terminates(expr) {
+                            body.push(Statement::Expression(value));
+                            returns = true;
+                            continue;
+                        }
+                        body.push(Statement::Expression(
+                            self.write_local_delegate_binding(&binding, value, offset)?,
+                        ));
+                        continue;
+                    }
+
                     if self.local(name).is_none()
                         && self.captured.contains_key(name)
                         && !self.captured_cells.contains_key(name)
@@ -5320,6 +5367,10 @@ impl Checker<'_> {
                 return Ok(result);
             }
             ExprKind::Name(name) => {
+                if let Some(binding) = self.local_delegate_binding(name) {
+                    return self.read_local_delegate_binding(&binding, offset);
+                }
+
                 if let Some(label) = name
                     .strip_prefix("this@")
                     .filter(|_| !name.starts_with("this@<") || self.local(name).is_none())
@@ -6500,6 +6551,8 @@ impl Checker<'_> {
                         let saved_initialized = self.initialized.clone();
                         let saved_refinements = self.refinements.clone();
                         let saved_lambdas = self.lambdas.borrow().len();
+                        let local_properties_saved_lambdas =
+                            self.classpath.local_property_snapshot();
                         if let Ok(value) = self.value(receiver) {
                             let receiver_type = match value.ty.base() {
                                 Type::Nullable(inner) => inner.as_ref(),
@@ -6530,6 +6583,8 @@ impl Checker<'_> {
                         self.initialized = saved_initialized;
                         self.refinements = saved_refinements;
                         self.lambdas.borrow_mut().truncate(saved_lambdas);
+                        self.classpath
+                            .restore_local_properties(local_properties_saved_lambdas.clone());
                     }
                     if name == "values"
                         && args.is_empty()
@@ -7635,7 +7690,8 @@ pub(crate) fn body_call_names(body: &[syntax::Statement], names: &mut HashSet<St
                     body_call_names(body, names);
                 }
             }
-            StatementKind::Let(_, _, _, e)
+            StatementKind::DelegatedLocal(_, _, _, e)
+            | StatementKind::Let(_, _, _, e)
             | StatementKind::Assign(_, e)
             | StatementKind::AddAssign(_, e)
             | StatementKind::CompoundAssign(_, _, e)
@@ -8570,6 +8626,7 @@ pub fn check_with_owner(
             lambdas: lambdas.clone(),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),

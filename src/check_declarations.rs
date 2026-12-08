@@ -668,6 +668,7 @@ pub(super) fn check_class_with_constants(
         lambdas: lambdas.clone(),
         captured: HashMap::new(),
         local_defaults: HashMap::new(),
+        local_delegates: HashMap::new(),
         captured_cells: HashMap::new(),
         cells: HashMap::new(),
         cell_names: HashSet::new(),
@@ -857,6 +858,7 @@ pub(super) fn check_class_with_constants(
                 lambdas: lambdas.clone(),
                 captured: HashMap::new(),
                 local_defaults: HashMap::new(),
+                local_delegates: HashMap::new(),
                 captured_cells: HashMap::new(),
                 cells: HashMap::new(),
                 cell_names: HashSet::new(),
@@ -1363,6 +1365,7 @@ pub(super) fn check_class_with_constants(
             lambdas: lambdas.clone(),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),
@@ -2373,6 +2376,7 @@ impl<'a> DeclarationContext<'a> {
             lambdas: self.lambdas.clone(),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),
@@ -4399,7 +4403,8 @@ fn constructor_assignment_block(
             break;
         }
         match &statement.kind {
-            StatementKind::Let(_, _, _, value)
+            StatementKind::DelegatedLocal(_, _, _, value)
+            | StatementKind::Let(_, _, _, value)
             | StatementKind::Assign(_, value)
             | StatementKind::AddAssign(_, value)
             | StatementKind::CompoundAssign(_, _, value)
@@ -4483,7 +4488,9 @@ fn constructor_assignment_block(
             }
         }
         match &statement.kind {
-            StatementKind::Let(name, _, _, _) | StatementKind::Declare(name, _, _) => {
+            StatementKind::Let(name, _, _, _)
+            | StatementKind::DelegatedLocal(name, _, _, _)
+            | StatementKind::Declare(name, _, _) => {
                 locals.insert(name.clone());
             }
             StatementKind::Destructure(names, _, _) => {
