@@ -751,7 +751,7 @@ pub(super) fn attach_with_declarations(
                     };
                     let paths = (paths.parameters.iter().any(|paths| !paths.is_empty())
                         || !paths.result.is_empty())
-                    .then_some(paths);
+                    .then(|| Box::new(paths));
                     method.unsupported = false;
                     method.kotlin_params = Some(params);
                     method.kotlin_result = Some(result);
