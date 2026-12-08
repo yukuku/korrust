@@ -126,6 +126,7 @@ fn check() {
         let candidate = work.join(mode).join("candidate");
         run(Command::new(&compiler)
             .arg(fixtures.join("Library.kt"))
+            .arg(fixtures.join("FacadePart.kt"))
             .args(["-jvm-target", "1.8", "-jvm-default", mode, "-d"])
             .arg(&dependency));
         let paths = [dependency.clone(), standard.clone()];
