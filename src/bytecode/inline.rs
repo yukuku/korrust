@@ -737,7 +737,9 @@ impl Code<'_> {
                 descriptor,
                 interface,
             } => {
-                if *interface {
+                if *interface && opcode == 0xb8 {
+                    self.pool.static_interface_method(owner, name, descriptor)?
+                } else if *interface {
                     self.pool.interface_method(owner, name, descriptor)?
                 } else {
                     self.pool.method(owner, name, descriptor)?

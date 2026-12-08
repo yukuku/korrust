@@ -507,7 +507,8 @@ fn emit_in(
     let mut bytes = Vec::new();
     u4(&mut bytes, 0xcafebabe);
     u2(&mut bytes, 0);
-    u2(&mut bytes, 49);
+    frames::attach_missing_for_static_interfaces(&mut pool, &mut methods, owner)?;
+    u2(&mut bytes, pool.class_version(49));
     pool.write(&mut bytes);
     u2(&mut bytes, 0x1031);
     u2(&mut bytes, this);

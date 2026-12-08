@@ -455,7 +455,8 @@ pub(super) fn emit(
     let mut bytes = Vec::new();
     u4(&mut bytes, 0xcafebabe);
     u2(&mut bytes, 0);
-    u2(&mut bytes, 52);
+    frames::attach_missing_for_static_interfaces(&mut pool, &mut methods, &companion.owner)?;
+    u2(&mut bytes, pool.class_version(52));
     defaults::unique_methods(&pool, &methods)?;
     pool.write(&mut bytes);
     u2(&mut bytes, if companion.private { 0x0030 } else { 0x0031 });

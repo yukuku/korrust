@@ -507,6 +507,73 @@ pub(super) fn attach(
 ) -> Result<()> {
     attach_with_constructor(pool, method, owner, params, locals, is_static, false)
 }
+
+pub(super) fn attach_missing_for_static_interfaces(
+    pool: &mut Pool,
+    methods: &mut [Vec<u8>],
+    owner: &str,
+) -> Result<()> {
+    if !pool.static_interface_calls {
+        return Ok(());
+    }
+    for method in methods {
+        let read = |at: usize| u16::from_be_bytes([method[at], method[at + 1]]);
+        let flags = read(0);
+        if flags & 0x0500 != 0 {
+            continue;
+        }
+        if read(6) == 0 || utf8(pool, read(8))? != "Code" {
+            return Err(failure(
+                "Unsupported method layout for JVM 8 frame generation",
+            ));
+        }
+        let length = u32::from_be_bytes(method[18..22].try_into().unwrap()) as usize;
+        let exceptions = read(22 + length) as usize;
+        let nested = 24 + length + exceptions * 8;
+        let count = read(nested);
+        let mut cursor = nested + 2;
+        let code_end = 14 + u32::from_be_bytes(method[10..14].try_into().unwrap()) as usize;
+        let mut has_frames = false;
+        for _ in 0..count {
+            if cursor + 6 > code_end || code_end > method.len() {
+                return Err(failure(
+                    "Invalid nested code attributes during frame generation",
+                ));
+            }
+            has_frames |= utf8(pool, read(cursor))? == "StackMapTable";
+            cursor +=
+                6 + u32::from_be_bytes(method[cursor + 2..cursor + 6].try_into().unwrap()) as usize;
+        }
+        if cursor != code_end {
+            return Err(failure(
+                "Invalid code attribute length during frame generation",
+            ));
+        }
+        if has_frames {
+            continue;
+        }
+        let constructor = utf8(pool, read(2))? == "<init>";
+        let descriptor = utf8(pool, read(4))?;
+        let params = invocation_types(&descriptor)?
+            .0
+            .into_iter()
+            .enumerate()
+            .map(|(index, ty)| (index.to_string(), ty))
+            .collect::<Vec<_>>();
+        let locals = read(16);
+        attach_with_constructor(
+            pool,
+            method,
+            owner,
+            &params,
+            locals,
+            flags & 8 != 0,
+            constructor,
+        )?;
+    }
+    Ok(())
+}
+
 pub(super) fn attach_constructor(
     pool: &mut Pool,
     method: &mut Vec<u8>,
@@ -665,9 +732,48 @@ fn attach_with_constructor(
     u4(&mut attribute, table.len() as u32);
     attribute.extend(table);
     let nested = 24 + length + exception_count * 8;
-    method[nested..nested + 2].copy_from_slice(&1u16.to_be_bytes());
+    let attributes = u16::from_be_bytes(method[nested..nested + 2].try_into().unwrap())
+        .checked_add(1)
+        .ok_or_else(|| failure("Too many nested code attributes during frame generation"))?;
+    method[nested..nested + 2].copy_from_slice(&attributes.to_be_bytes());
     let old_length = u32::from_be_bytes(method[10..14].try_into().unwrap());
     method[10..14].copy_from_slice(&(old_length + attribute.len() as u32).to_be_bytes());
     method.splice(nested + 2..nested + 2, attribute);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interface_static_promotion_preserves_debug_attributes_and_existing_frames() {
+        let mut pool = Pool {
+            static_interface_calls: true,
+            ..Pool::default()
+        };
+        let mut code = SimpleCode::new(1, 0);
+        code.bytes.extend([0x03, 0xac]);
+        let mut method = simple_method(&mut pool, 9, "value", "()I", code, None, false).unwrap();
+        let mut debug = Vec::new();
+        u2(&mut debug, pool.utf8("LineNumberTable").unwrap());
+        u4(&mut debug, 6);
+        u2(&mut debug, 1);
+        u2(&mut debug, 0);
+        u2(&mut debug, 7);
+        let code_length = u32::from_be_bytes(method[10..14].try_into().unwrap());
+        method[10..14].copy_from_slice(&(code_length + debug.len() as u32).to_be_bytes());
+        method[26..28].copy_from_slice(&1u16.to_be_bytes());
+        method.extend(&debug);
+        let mut methods = vec![method];
+        attach_missing_for_static_interfaces(&mut pool, &mut methods, "Example").unwrap();
+        assert_eq!(
+            u16::from_be_bytes(methods[0][26..28].try_into().unwrap()),
+            2
+        );
+        assert!(methods[0].ends_with(&debug));
+        let framed = methods.clone();
+        attach_missing_for_static_interfaces(&mut pool, &mut methods, "Example").unwrap();
+        assert_eq!(methods, framed);
+    }
 }
