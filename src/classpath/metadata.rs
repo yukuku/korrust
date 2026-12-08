@@ -1675,16 +1675,16 @@ fn attach_member(
                 ),
             )
         };
-        let bridge = class
-            .methods
-            .iter()
-            .position(|method| {
-                method.name == bridge_name
-                    && method.descriptor == bridge_descriptor
-                    && method.access & 0x1000 != 0
-            })
-            .ok_or_else(invalid)?;
-        default_code = attributes[bridge].code.clone();
+        let bridge = class.methods.iter().position(|method| {
+            method.name == bridge_name
+                && method.descriptor == bridge_descriptor
+                && method.access & 0x1000 != 0
+        });
+        if let Some(bridge) = bridge {
+            default_code = attributes[bridge].code.clone();
+        } else if !class.kotlin_interface {
+            return Err(invalid());
+        }
     }
     let observed = &attributes[*index].only_input_type_parameters;
     if observed

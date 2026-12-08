@@ -285,7 +285,12 @@ pub(super) fn default_argument_method(
         .as_ref()
         .map(|library| library.type_parameters.as_slice())
         .unwrap_or(&[]);
-    let mut pending = declaring.super_name.iter().cloned().collect::<Vec<_>>();
+    let mut pending = declaring
+        .super_name
+        .iter()
+        .chain(&declaring.interfaces)
+        .cloned()
+        .collect::<Vec<_>>();
     let mut seen = HashSet::new();
     while let Some(owner) = pending.pop() {
         if !seen.insert(owner.clone()) {
@@ -321,6 +326,7 @@ pub(super) fn default_argument_method(
             }
         }
         pending.extend(parent.super_name);
+        pending.extend(parent.interfaces);
     }
     Err(Diagnostic::new(
         0,
@@ -1272,6 +1278,8 @@ impl Checker<'_> {
                 method,
                 args: values,
             }
+        } else if let Some(call) = self.binary_default_call(&method, &mut values, mask, offset)? {
+            call
         } else {
             if inline {
                 return Err(Diagnostic::new(
