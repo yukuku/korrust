@@ -536,11 +536,80 @@ pub(super) fn type_semantic_annotation(name: &str) -> bool {
         )
 }
 
+fn java_platform_component(ty: Type) -> Type {
+    match ty {
+        Type::Platform(_) | Type::Nullable(_) => ty,
+        _ => Type::Platform(Box::new(ty)),
+    }
+}
+
+fn java_array_components(ty: Type) -> Type {
+    match ty {
+        Type::StringArray => Type::Array(Box::new(java_platform_component(Type::String))),
+        Type::Array(element) => Type::Array(Box::new(java_platform_component(
+            java_array_components(*element),
+        ))),
+        Type::OutArray(element) => Type::OutArray(Box::new(java_platform_component(
+            java_array_components(*element),
+        ))),
+        Type::Platform(inner) => Type::Platform(Box::new(java_array_components(*inner))),
+        Type::Nullable(inner) => Type::Nullable(Box::new(java_array_components(*inner))),
+        Type::List(inner) => Type::List(Box::new(java_array_components(*inner))),
+        Type::MutableList(inner) => Type::MutableList(Box::new(java_array_components(*inner))),
+        Type::FlexibleList(inner) => Type::FlexibleList(Box::new(java_array_components(*inner))),
+        Type::Parameterized {
+            name,
+            mut arguments,
+        } => {
+            for argument in &mut arguments {
+                if let Some(ty) = argument.ty.take() {
+                    argument.ty = Some(java_array_components(ty));
+                }
+            }
+            Type::Parameterized { name, arguments }
+        }
+        ty => ty,
+    }
+}
+
+fn java_array_paths(ty: &Type) -> Vec<Vec<usize>> {
+    fn collect(ty: &Type, path: &mut Vec<usize>, paths: &mut Vec<Vec<usize>>) {
+        match ty {
+            Type::Platform(inner) | Type::Nullable(inner) => collect(inner, path, paths),
+            Type::StringArray => paths.push(path.clone()),
+            Type::Array(inner) | Type::OutArray(inner) => {
+                paths.push(path.clone());
+                path.push(usize::MAX);
+                collect(inner, path, paths);
+                path.pop();
+            }
+            Type::List(inner) | Type::MutableList(inner) | Type::FlexibleList(inner) => {
+                path.push(0);
+                collect(inner, path, paths);
+                path.pop();
+            }
+            Type::Parameterized { arguments, .. } => {
+                for (index, argument) in arguments.iter().enumerate() {
+                    if let Some(ty) = &argument.ty {
+                        path.push(index);
+                        collect(ty, path, paths);
+                        path.pop();
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut paths = Vec::new();
+    collect(ty, &mut Vec::new(), &mut paths);
+    paths
+}
+
 // On Java parameters a root nullability annotation constrains the array
 // reference. Its reference elements retain the Java platform projection.
 fn java_array_input(ty: Type) -> Type {
     match ty {
-        Type::Array(element) => Type::OutArray(Box::new(Type::Platform(element))),
+        Type::Array(element) => Type::OutArray(Box::new(java_platform_component(*element))),
         Type::StringArray => Type::OutArray(Box::new(Type::Platform(Box::new(Type::String)))),
         Type::Nullable(inner) => Type::Nullable(Box::new(java_array_input(*inner))),
         other => other,
@@ -647,7 +716,7 @@ pub(super) fn attach_with_declarations(
                     Ok((
                         format!("arg{i}"),
                         java_array_input(nullability(
-                            ty,
+                            java_array_components(ty),
                             parameter_declarations
                                 .get(i)
                                 .into_iter()
@@ -662,7 +731,7 @@ pub(super) fn attach_with_declarations(
                 })
                 .collect::<Result<Vec<_>>>();
             let result = nullability(
-                result,
+                java_array_components(result),
                 declarations
                     .iter()
                     .copied()
@@ -673,10 +742,21 @@ pub(super) fn attach_with_declarations(
                     && attributes.only_input_type_parameters.is_empty()
                     && method.access & (0x40 | 0x1000) == 0
                 {
+                    let paths = super::JavaArrayPaths {
+                        parameters: params
+                            .iter()
+                            .map(|(_, ty, _)| java_array_paths(ty))
+                            .collect(),
+                        result: java_array_paths(&result),
+                    };
+                    let paths = (paths.parameters.iter().any(|paths| !paths.is_empty())
+                        || !paths.result.is_empty())
+                    .then_some(paths);
                     method.unsupported = false;
                     method.kotlin_params = Some(params);
                     method.kotlin_result = Some(result);
                     method.library = Some(LibraryMethod {
+                        java_array_paths: paths,
                         compose: None,
                         stable_result: false,
                         default_code: None,

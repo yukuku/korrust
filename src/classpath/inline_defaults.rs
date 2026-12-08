@@ -242,6 +242,7 @@ impl Classpath {
                 let mut validation = method.clone();
                 validation.access |= 8;
                 validation.library = Some(LibraryMethod {
+                    java_array_paths: None,
                     compose: None,
                     stable_result: false,
                     default_code: None,

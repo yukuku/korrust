@@ -1152,6 +1152,7 @@ pub(super) fn check_class_with_constants(
                     .iter()
                     .find(|m| m.function.offset == *offset && m.function.name == *name)
                     .map(|m| -> Result<_> { Ok(crate::classpath::LibraryMethod {
+                        java_array_paths: None,
                         compose: None,
                         stable_result: false,
             default_code: None,
@@ -4083,22 +4084,105 @@ pub(super) fn override_generic_signature(
 }
 
 pub(super) fn override_type_matches(expected: &Type, actual: &Type) -> bool {
+    override_type_matches_at(expected, actual, None, &mut Vec::new())
+}
+
+pub(super) fn override_method_type_matches(
+    method: &JavaMethod,
+    expected: &Type,
+    actual: &Type,
+    parameter: Option<usize>,
+) -> bool {
+    let paths = method
+        .library
+        .as_ref()
+        .filter(|library| !library.kotlin_declared)
+        .and_then(|library| library.java_array_paths.as_ref())
+        .and_then(|paths| match parameter {
+            Some(index) => paths.parameters.get(index),
+            None => Some(&paths.result),
+        });
+    match paths {
+        Some(paths) => {
+            override_type_matches_at(expected, actual, Some(paths.as_slice()), &mut Vec::new())
+        }
+        None => override_type_matches(expected, actual),
+    }
+}
+
+fn override_type_matches_at(
+    expected: &Type,
+    actual: &Type,
+    paths: Option<&[Vec<usize>]>,
+    path: &mut Vec<usize>,
+) -> bool {
     if expected == actual {
         return true;
     }
+    fn array_parts(ty: &Type) -> Option<(bool, Type)> {
+        match ty {
+            Type::StringArray => Some((false, Type::String)),
+            Type::Array(element) => Some((false, element.as_ref().clone())),
+            Type::OutArray(element) => Some((true, element.as_ref().clone())),
+            _ => None,
+        }
+    }
+    fn nested(
+        expected: &Type,
+        actual: &Type,
+        paths: Option<&[Vec<usize>]>,
+        path: &mut Vec<usize>,
+        index: usize,
+    ) -> bool {
+        path.push(index);
+        let matches = override_type_matches_at(expected, actual, paths, path);
+        path.pop();
+        matches
+    }
+    if let (Some((expected_out, expected_element)), Some((actual_out, actual_element))) =
+        (array_parts(expected), array_parts(actual))
+    {
+        return (paths.is_some_and(|paths| paths.contains(path)) || expected_out == actual_out)
+            && nested(&expected_element, &actual_element, paths, path, usize::MAX);
+    }
     match (expected, actual) {
         (Type::Platform(inner), Type::Nullable(value) | Type::Platform(value)) => {
-            override_type_matches(inner, value)
+            override_type_matches_at(inner, value, paths, path)
         }
-        (Type::Platform(inner), value) => override_type_matches(inner, value),
+        (Type::Platform(inner), value) => override_type_matches_at(inner, value, paths, path),
         (
             Type::FlexibleList(element),
             Type::MutableList(actual) | Type::List(actual) | Type::FlexibleList(actual),
         )
         | (Type::MutableList(element), Type::MutableList(actual))
-        | (Type::List(element), Type::List(actual))
-        | (Type::Nullable(element), Type::Nullable(actual)) => {
-            override_type_matches(element, actual)
+        | (Type::List(element), Type::List(actual)) => nested(element, actual, paths, path, 0),
+        (Type::Nullable(element), Type::Nullable(actual)) => {
+            override_type_matches_at(element, actual, paths, path)
+        }
+        (
+            Type::Parameterized {
+                name: expected_name,
+                arguments: expected_args,
+            },
+            Type::Parameterized {
+                name: actual_name,
+                arguments: actual_args,
+            },
+        ) if expected_name == actual_name && expected_args.len() == actual_args.len() => {
+            expected_args
+                .iter()
+                .zip(actual_args)
+                .enumerate()
+                .all(|(index, (expected, actual))| {
+                    expected.variance == actual.variance
+                        && match (&expected.ty, &actual.ty) {
+                            (Some(expected), Some(actual)) => {
+                                nested(expected, actual, paths, path, index)
+                            }
+                            (None, None) => true,
+                            _ => false,
+                        }
+                })
         }
         _ => false,
     }
@@ -4114,9 +4198,10 @@ pub(super) fn override_signature(
         && expected_params
             .iter()
             .zip(params)
-            .all(|(e, a)| override_type_matches(e, a))
-        && (override_type_matches(&expected_result, result)
-            || matches!(&expected_result,Type::Nullable(inner) if inner.as_ref()==result)))
+            .enumerate()
+            .all(|(index, (e, a))| override_method_type_matches(method, e, a, Some(index)))
+        && (override_method_type_matches(method, &expected_result, result, None)
+            || matches!(&expected_result,Type::Nullable(inner) if override_method_type_matches(method, inner, result, None))))
 }
 
 fn load_context_members(context: &mut DeclarationContext<'_>) {

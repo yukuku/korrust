@@ -123,6 +123,7 @@ fn legacy_check(
         }
         overloads.push(JavaMethod {
             library: function.infix.then(|| crate::classpath::LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,
@@ -674,6 +675,7 @@ pub(super) fn check(
             kotlin_result: Some(result),
             kotlin_internal: function.internal,
             library: Some(crate::classpath::LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,

@@ -60,6 +60,7 @@ pub(super) fn header(module: &Module, owner: &str, cp: &Classpath) -> Result<Jav
     ] {
         class.methods.push(JavaMethod {
             library: Some(LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,

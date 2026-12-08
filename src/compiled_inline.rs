@@ -1131,6 +1131,7 @@ mod tests {
     fn inline_method(code: JavaCode) -> JavaMethod {
         JavaMethod {
             library: Some(crate::classpath::LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,

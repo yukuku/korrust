@@ -387,6 +387,7 @@ fn register_classes(
                     || function.operator
                     || !function.type_params.is_empty())
                 .then(|| crate::classpath::LibraryMethod {
+                    java_array_paths: None,
                     compose: None,
                     stable_result: false,
                     default_code: None,

@@ -1439,6 +1439,7 @@ mod shadowing_tests {
                 kotlin_interface: false,
                 methods: vec![JavaMethod {
                     library: Some(crate::classpath::LibraryMethod {
+                        java_array_paths: None,
                         compose: None,
                         stable_result: false,
                         default_code: None,
