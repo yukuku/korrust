@@ -4957,6 +4957,7 @@ impl Checker<'_> {
     }
 
     fn value_untracked(&mut self, expr: &Expr, expected_result: Option<&Type>) -> Result<Value> {
+        self.reject_local_delegate_reference(expr)?;
         let offset = expr.offset;
         if let ExprKind::Call(target, args) = &expr.kind {
             if let Some(value) =

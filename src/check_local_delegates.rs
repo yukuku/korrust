@@ -16,6 +16,26 @@ impl Binding {
     }
 }
 impl Checker<'_> {
+    pub(super) fn reject_local_delegate_reference(&self, expr: &Expr) -> Result<()> {
+        if let ExprKind::CallableReference {
+            receiver: None,
+            name,
+        } = &expr.kind
+        {
+            if self.local_delegate_binding(name).is_some() {
+                return Err(Diagnostic::new(
+                    expr.offset,
+                    "References to local delegated properties are unsupported",
+                )
+                .with_kind(
+                    crate::DiagnosticKind::UnsupportedLanguage,
+                    "LOCAL_DELEGATED_REFERENCE_UNSUPPORTED",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn local_delegate_binding(&self, name: &str) -> Option<Binding> {
         self.local(name)
             .and_then(|local| self.local_delegates.get(&local.slot).cloned())
