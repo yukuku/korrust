@@ -4119,6 +4119,16 @@ impl Checker<'_> {
                 ));
             }
             let typed = match &statement.kind {
+                StatementKind::LocalClass(_) => {
+                    return Err(Diagnostic::new(
+                        offset,
+                        "Local class declaration requires a supported enclosing function",
+                    )
+                    .with_kind(
+                        crate::DiagnosticKind::UnsupportedLanguage,
+                        "LOCAL_CLASS_CONTEXT_UNSUPPORTED",
+                    ));
+                }
                 StatementKind::Block(_)
                 | StatementKind::LocalFunction(_)
                 | StatementKind::Labeled(..)
@@ -7337,13 +7347,65 @@ fn resolve_type(ty: &Type, imports: &HashMap<String, String>, offset: usize) -> 
         _ => Ok(ty.clone()),
     }
 }
-fn resolve_type_checked(
+pub(crate) fn resolve_type_checked(
     ty: &Type,
     imports: &HashMap<String, String>,
     offset: usize,
     classpath: &Classpath,
     classes: &HashMap<String, JavaClass>,
 ) -> Result<Type> {
+    fn raw_local_type(ty: &Type, classpath: &Classpath, imports: &HashMap<String, String>) -> bool {
+        match ty {
+            Type::Java(name) => {
+                !name.starts_with("<local-class-")
+                    && classpath
+                        .is_local_class(imports.get(name).map_or(name.as_str(), String::as_str))
+            }
+            Type::Parameterized { name, arguments } => {
+                !name.starts_with("<local-class-")
+                    && classpath
+                        .is_local_class(imports.get(name).map_or(name.as_str(), String::as_str))
+                    || arguments
+                        .iter()
+                        .filter_map(|argument| argument.ty.as_ref())
+                        .any(|ty| raw_local_type(ty, classpath, imports))
+            }
+            Type::Nullable(ty)
+            | Type::Platform(ty)
+            | Type::List(ty)
+            | Type::MutableList(ty)
+            | Type::FlexibleList(ty)
+            | Type::Array(ty)
+            | Type::OutArray(ty)
+            | Type::ThreadLocal(ty) => raw_local_type(ty, classpath, imports),
+            Type::Function { params, result } | Type::SuspendFunction { params, result } => {
+                params
+                    .iter()
+                    .any(|ty| raw_local_type(ty, classpath, imports))
+                    || raw_local_type(result, classpath, imports)
+            }
+            Type::ReceiverFunction {
+                receiver,
+                params,
+                result,
+            }
+            | Type::SuspendReceiverFunction {
+                receiver,
+                params,
+                result,
+            } => {
+                raw_local_type(receiver, classpath, imports)
+                    || params
+                        .iter()
+                        .any(|ty| raw_local_type(ty, classpath, imports))
+                    || raw_local_type(result, classpath, imports)
+            }
+            _ => false,
+        }
+    }
+    if raw_local_type(ty, classpath, imports) {
+        return Err(Diagnostic::new(offset, "Local class types require a lexical declaration binding; inferred exported local types are unsupported").with_kind(crate::DiagnosticKind::UnsupportedLanguage, "LOCAL_CLASS_TYPE_REFERENCE_UNSUPPORTED"));
+    }
     let expanded = classpath.expand_type_alias(ty, imports, library::DEFAULT_PACKAGES)?;
     let enriched_imports = library::default_type_imports(&expanded, imports, classpath);
     let ty = resolve_type(&expanded, &enriched_imports, offset)?;
@@ -7623,7 +7685,10 @@ pub(crate) fn body_call_names(body: &[syntax::Statement], names: &mut HashSet<St
                     body_call_names(tail, names);
                 }
             }
-            StatementKind::Declare(_, _, _) | StatementKind::Continue | StatementKind::Break => {}
+            StatementKind::LocalClass(_)
+            | StatementKind::Declare(_, _, _)
+            | StatementKind::Continue
+            | StatementKind::Break => {}
         }
     }
 }
@@ -7762,7 +7827,9 @@ fn load_expression_classifiers(
             continue;
         }
         if let Ok(class) = classpath.load(&owner) {
-            if !classpath.classifier_visible(lexical_owner, &class.name) {
+            if classpath.is_local_class(&class.name)
+                || !classpath.classifier_visible(lexical_owner, &class.name)
+            {
                 continue;
             }
             if class.access & 1 == 0 || class.unsupported {

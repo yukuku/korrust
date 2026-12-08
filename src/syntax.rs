@@ -894,6 +894,7 @@ pub struct DestructureEntry {
 pub enum StatementKind {
     Block(Vec<Statement>),
     LocalFunction(Box<Function>),
+    LocalClass(Box<ClassDecl>),
     Labeled(String, Box<Statement>),
     BreakLabel(String),
     ContinueLabel(String),
@@ -5859,12 +5860,7 @@ impl Parser {
                 .error("Inner modifier requires a class member declaration")
                 .with_kind(DiagnosticKind::InvalidKotlin, "INNER_CLASS_CONTEXT_INVALID"));
         } else if self.starts_class() {
-            return Err(self
-                .error("Local class declarations with lexical captures are unsupported")
-                .with_kind(
-                    DiagnosticKind::UnsupportedLanguage,
-                    "LOCAL_CLASS_UNSUPPORTED",
-                ));
+            StatementKind::LocalClass(Box::new(self.class_decl()?))
         } else if self.starts_declaration("fun") {
             let mut function = self.function()?;
             if !function.annotations.is_empty() {
