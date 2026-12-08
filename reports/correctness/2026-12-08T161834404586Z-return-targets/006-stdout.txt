@@ -1,0 +1,671 @@
+Classfile /workspace/korrust/target/checks/2026-12-08T161834404586Z-return-targets/official/EffectsKt.class
+  Last modified Dec 9, 2026; size 4585 bytes
+  SHA-256 checksum 14b350d27964c2c33a5c8712254f7d9eb7a484558d343a4c4f0c3a6ed095b791
+  Compiled from "Effects.kt"
+public final class EffectsKt
+  minor version: 0
+  major version: 52
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  this_class: #2                          // EffectsKt
+  super_class: #4                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 11, attributes: 6
+Constant pool:
+    #1 = Utf8               EffectsKt
+    #2 = Class              #1            // EffectsKt
+    #3 = Utf8               java/lang/Object
+    #4 = Class              #3            // java/lang/Object
+    #5 = Utf8               local
+    #6 = Utf8               (Z)Ljava/lang/String;
+    #7 = Utf8               Lorg/jetbrains/annotations/NotNull;
+    #8 = Utf8               early
+    #9 = String             #8            // early
+   #10 = Utf8               late
+   #11 = String             #10           // late
+   #12 = Utf8               $i$a$-run-EffectsKt$local$1
+   #13 = Utf8               I
+   #14 = Utf8               flag
+   #15 = Utf8               Z
+   #16 = Utf8               java/lang/String
+   #17 = Class              #16           // java/lang/String
+   #18 = Utf8               outer
+   #19 = Utf8               (Z)I
+   #20 = Utf8               ()Ljava/lang/Object;
+   #21 = MethodType         #20           //  ()Ljava/lang/Object;
+   #22 = Utf8               outer$lambda$0
+   #23 = NameAndType        #22:#19       // outer$lambda$0:(Z)I
+   #24 = Methodref          #2.#23        // EffectsKt.outer$lambda$0:(Z)I
+   #25 = MethodHandle       6:#24         // REF_invokeStatic EffectsKt.outer$lambda$0:(Z)I
+   #26 = Utf8               ()Ljava/lang/Integer;
+   #27 = MethodType         #26           //  ()Ljava/lang/Integer;
+   #28 = Utf8               java/lang/invoke/LambdaMetafactory
+   #29 = Class              #28           // java/lang/invoke/LambdaMetafactory
+   #30 = Utf8               metafactory
+   #31 = Utf8               (Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+   #32 = NameAndType        #30:#31       // metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+   #33 = Methodref          #29.#32       // java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+   #34 = MethodHandle       6:#33         // REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+   #35 = Utf8               invoke
+   #36 = Utf8               (Z)Lkotlin/jvm/functions/Function0;
+   #37 = NameAndType        #35:#36       // invoke:(Z)Lkotlin/jvm/functions/Function0;
+   #38 = InvokeDynamic      #0:#37        // #0:invoke:(Z)Lkotlin/jvm/functions/Function0;
+   #39 = Utf8               kotlin/jvm/functions/Function0
+   #40 = Class              #39           // kotlin/jvm/functions/Function0
+   #41 = NameAndType        #35:#20       // invoke:()Ljava/lang/Object;
+   #42 = InterfaceMethodref #40.#41       // kotlin/jvm/functions/Function0.invoke:()Ljava/lang/Object;
+   #43 = Utf8               java/lang/Number
+   #44 = Class              #43           // java/lang/Number
+   #45 = Utf8               intValue
+   #46 = Utf8               ()I
+   #47 = NameAndType        #45:#46       // intValue:()I
+   #48 = Methodref          #44.#47       // java/lang/Number.intValue:()I
+   #49 = Utf8               action
+   #50 = Utf8               Lkotlin/jvm/functions/Function0;
+   #51 = Utf8               middle
+   #52 = Utf8               $i$a$-run-EffectsKt$middle$1$got$1$1
+   #53 = Utf8               $i$a$-run-EffectsKt$middle$1$got$1
+   #54 = Utf8               $i$a$-run-EffectsKt$middle$1
+   #55 = Utf8               got
+   #56 = Utf8               unwind
+   #57 = Utf8               unwind$lambda$0
+   #58 = NameAndType        #57:#46       // unwind$lambda$0:()I
+   #59 = Methodref          #2.#58        // EffectsKt.unwind$lambda$0:()I
+   #60 = MethodHandle       6:#59         // REF_invokeStatic EffectsKt.unwind$lambda$0:()I
+   #61 = Utf8               ()Lkotlin/jvm/functions/Function0;
+   #62 = NameAndType        #35:#61       // invoke:()Lkotlin/jvm/functions/Function0;
+   #63 = InvokeDynamic      #1:#62        // #1:invoke:()Lkotlin/jvm/functions/Function0;
+   #64 = Utf8               partial
+   #65 = Utf8               partial$lambda$0
+   #66 = NameAndType        #65:#46       // partial$lambda$0:()I
+   #67 = Methodref          #2.#66        // EffectsKt.partial$lambda$0:()I
+   #68 = MethodHandle       6:#67         // REF_invokeStatic EffectsKt.partial$lambda$0:()I
+   #69 = InvokeDynamic      #2:#62        // #2:invoke:()Lkotlin/jvm/functions/Function0;
+   #70 = Utf8               shadow
+   #71 = Utf8               $i$a$-run-EffectsKt$shadow$1$nested$1$1
+   #72 = Utf8               $i$a$-run-EffectsKt$shadow$1$nested$1
+   #73 = Utf8               $i$a$-run-EffectsKt$shadow$1
+   #74 = Utf8               nested
+   #75 = Utf8               resumed
+   #76 = Utf8               EffectsKt$resumed$1
+   #77 = Class              #76           // EffectsKt$resumed$1
+   #78 = Utf8               <init>
+   #79 = Utf8               (ZLkotlin/coroutines/Continuation;)V
+   #80 = NameAndType        #78:#79       // "<init>":(ZLkotlin/coroutines/Continuation;)V
+   #81 = Methodref          #77.#80       // EffectsKt$resumed$1."<init>":(ZLkotlin/coroutines/Continuation;)V
+   #82 = Utf8               kotlin/jvm/functions/Function2
+   #83 = Class              #82           // kotlin/jvm/functions/Function2
+   #84 = Utf8               kotlinx/coroutines/BuildersKt
+   #85 = Class              #84           // kotlinx/coroutines/BuildersKt
+   #86 = Utf8               runBlocking$default
+   #87 = Utf8               (Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
+   #88 = NameAndType        #86:#87       // runBlocking$default:(Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
+   #89 = Methodref          #85.#88       // kotlinx/coroutines/BuildersKt.runBlocking$default:(Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
+   #90 = Utf8               resumedUnit
+   #91 = Utf8
+   #92 = String             #91           //
+   #93 = Utf8               Probe
+   #94 = Class              #93           // Probe
+   #95 = Utf8               trace
+   #96 = Utf8               Ljava/lang/String;
+   #97 = NameAndType        #95:#96       // trace:Ljava/lang/String;
+   #98 = Fieldref           #94.#97       // Probe.trace:Ljava/lang/String;
+   #99 = Utf8               EffectsKt$resumedUnit$1
+  #100 = Class              #99           // EffectsKt$resumedUnit$1
+  #101 = Utf8               (Lkotlin/coroutines/Continuation;)V
+  #102 = NameAndType        #78:#101      // "<init>":(Lkotlin/coroutines/Continuation;)V
+  #103 = Methodref          #100.#102     // EffectsKt$resumedUnit$1."<init>":(Lkotlin/coroutines/Continuation;)V
+  #104 = Utf8               length
+  #105 = NameAndType        #104:#46      // length:()I
+  #106 = Methodref          #17.#105      // java/lang/String.length:()I
+  #107 = Utf8               $i$a$-run-EffectsKt$outer$action$1$1
+  #108 = Utf8               $flag
+  #109 = Utf8               java/lang/Throwable
+  #110 = Class              #109          // java/lang/Throwable
+  #111 = Utf8               ()V
+  #112 = NameAndType        #78:#111      // "<init>":()V
+  #113 = Methodref          #94.#112      // Probe."<init>":()V
+  #114 = Utf8               java/io/Closeable
+  #115 = Class              #114          // java/io/Closeable
+  #116 = Utf8               B
+  #117 = String             #116          // B
+  #118 = Utf8               mark
+  #119 = Utf8               (Ljava/lang/String;)V
+  #120 = NameAndType        #118:#119     // mark:(Ljava/lang/String;)V
+  #121 = Methodref          #94.#120      // Probe.mark:(Ljava/lang/String;)V
+  #122 = Utf8               kotlin/io/CloseableKt
+  #123 = Class              #122          // kotlin/io/CloseableKt
+  #124 = Utf8               closeFinally
+  #125 = Utf8               (Ljava/io/Closeable;Ljava/lang/Throwable;)V
+  #126 = NameAndType        #124:#125     // closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+  #127 = Methodref          #123.#126     // kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+  #128 = Utf8               $i$a$-use-EffectsKt$unwind$action$1$1
+  #129 = Utf8               it
+  #130 = Utf8               LProbe;
+  #131 = Utf8               A
+  #132 = String             #131          // A
+  #133 = Utf8               $i$a$-use-EffectsKt$partial$action$1$1$got$1$1
+  #134 = Utf8               $i$a$-run-EffectsKt$partial$action$1$1$got$1
+  #135 = Utf8               $i$a$-use-EffectsKt$partial$action$1$1
+  #136 = Utf8               Lkotlin/Metadata;
+  #137 = Utf8               mv
+  #138 = Integer            2
+  #139 = Integer            3
+  #140 = Integer            0
+  #141 = Utf8               k
+  #142 = Utf8               xi
+  #143 = Integer            48
+  #144 = Utf8               d1
+  #145 = Utf8               \u0000\u0016\n\u0000\n\u0002\u0010\u000e\n\u0000\n\u0002\u0010\u000b\n\u0000\n\u0002\u0010\b\n\u0002\b\u0007\u001a\u000e\u0010\u0000\u001a\u00020\u00012\u0006\u0010\u0002\u001a\u00020\u0003\u001a\u000e\u0010\u0004\u001a\u00020\u00052\u0006\u0010\u0002\u001a\u00020\u0003\u001a\u0006\u0010\u0006\u001a\u00020\u0005\u001a\u0006\u0010\u0007\u001a\u00020\u0005\u001a\u0006\u0010\b\u001a\u00020\u0005\u001a\u0006\u0010\t\u001a\u00020\u0005\u001a\u000e\u0010\n\u001a\u00020\u00052\u0006\u0010\u0002\u001a\u00020\u0003\u001a\u0006\u0010\u000b\u001a\u00020\u0005¨\u0006\f
+  #146 = Utf8               d2
+  #147 = Utf8               return_targets
+  #148 = Utf8               Effects.kt
+  #149 = Utf8               Lkotlin/jvm/internal/SourceDebugExtension;
+  #150 = Utf8               value
+  #151 = Utf8               SMAP\nEffects.kt\nKotlin\n*S Kotlin\n*F\n+ 1 Effects.kt\nEffectsKt\n+ 2 fake.kt\nkotlin/jvm/internal/FakeKt\n*L\n1#1,32:1\n1#2:33\n*E\n
+  #152 = Utf8               Code
+  #153 = Utf8               StackMapTable
+  #154 = Utf8               LineNumberTable
+  #155 = Utf8               LocalVariableTable
+  #156 = Utf8               RuntimeInvisibleAnnotations
+  #157 = Utf8               InnerClasses
+  #158 = Utf8               SourceFile
+  #159 = Utf8               SourceDebugExtension
+  #160 = Utf8               RuntimeVisibleAnnotations
+  #161 = Utf8               BootstrapMethods
+{
+  public static final java.lang.String local(boolean);
+    descriptor: (Z)Ljava/lang/String;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=1, locals=2, args_size=1
+         0: nop
+         1: iconst_0
+         2: istore_1
+         3: iload_0
+         4: ifeq          12
+         7: ldc           #9                  // String early
+         9: goto          14
+        12: ldc           #11                 // String late
+        14: nop
+        15: areturn
+      StackMapTable: number_of_entries = 2
+        frame_type = 252 /* append */
+          offset_delta = 12
+          locals = [ int ]
+        frame_type = 65 /* same_locals_1_stack_item */
+          stack = [ class java/lang/String ]
+      LineNumberTable:
+        line 5: 0
+        line 33: 1
+        line 5: 3
+        line 5: 14
+        line 5: 15
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            3      11     1 $i$a$-run-EffectsKt$local$1   I
+            0      16     0  flag   Z
+    RuntimeInvisibleAnnotations:
+      0: #7()
+        org.jetbrains.annotations.NotNull
+
+  public static final int outer(boolean);
+    descriptor: (Z)I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=1, locals=2, args_size=1
+         0: iload_0
+         1: invokedynamic #38,  0             // InvokeDynamic #0:invoke:(Z)Lkotlin/jvm/functions/Function0;
+         6: astore_1
+         7: aload_1
+         8: invokeinterface #42,  1           // InterfaceMethod kotlin/jvm/functions/Function0.invoke:()Ljava/lang/Object;
+        13: checkcast     #44                 // class java/lang/Number
+        16: invokevirtual #48                 // Method java/lang/Number.intValue:()I
+        19: ireturn
+      LineNumberTable:
+        line 6: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            7      13     1 action   Lkotlin/jvm/functions/Function0;
+            0      20     0  flag   Z
+
+  public static final int middle();
+    descriptor: ()I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=4, args_size=0
+         0: nop
+         1: iconst_0
+         2: istore_0
+         3: nop
+         4: iconst_0
+         5: istore_1
+         6: nop
+         7: iconst_0
+         8: istore_2
+         9: iconst_3
+        10: nop
+        11: istore_3
+        12: iload_3
+        13: bipush        10
+        15: iadd
+        16: nop
+        17: ireturn
+      LineNumberTable:
+        line 7: 0
+        line 33: 1
+        line 7: 3
+        line 33: 4
+        line 7: 6
+        line 33: 7
+        line 7: 9
+        line 7: 10
+        line 7: 11
+        line 7: 16
+        line 7: 17
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     2 $i$a$-run-EffectsKt$middle$1$got$1$1   I
+            6       4     1 $i$a$-run-EffectsKt$middle$1$got$1   I
+            3      13     0 $i$a$-run-EffectsKt$middle$1   I
+           12       4     3   got   I
+
+  public static final int unwind();
+    descriptor: ()I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=1, locals=1, args_size=0
+         0: invokedynamic #63,  0             // InvokeDynamic #1:invoke:()Lkotlin/jvm/functions/Function0;
+         5: astore_0
+         6: aload_0
+         7: invokeinterface #42,  1           // InterfaceMethod kotlin/jvm/functions/Function0.invoke:()Ljava/lang/Object;
+        12: checkcast     #44                 // class java/lang/Number
+        15: invokevirtual #48                 // Method java/lang/Number.intValue:()I
+        18: ireturn
+      LineNumberTable:
+        line 8: 5
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            6      13     0 action   Lkotlin/jvm/functions/Function0;
+
+  public static final int partial();
+    descriptor: ()I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=1, locals=1, args_size=0
+         0: invokedynamic #69,  0             // InvokeDynamic #2:invoke:()Lkotlin/jvm/functions/Function0;
+         5: astore_0
+         6: aload_0
+         7: invokeinterface #42,  1           // InterfaceMethod kotlin/jvm/functions/Function0.invoke:()Ljava/lang/Object;
+        12: checkcast     #44                 // class java/lang/Number
+        15: invokevirtual #48                 // Method java/lang/Number.intValue:()I
+        18: ireturn
+      LineNumberTable:
+        line 9: 5
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            6      13     0 action   Lkotlin/jvm/functions/Function0;
+
+  public static final int shadow();
+    descriptor: ()I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=4, args_size=0
+         0: nop
+         1: iconst_0
+         2: istore_0
+         3: nop
+         4: iconst_0
+         5: istore_1
+         6: nop
+         7: iconst_0
+         8: istore_2
+         9: iconst_4
+        10: nop
+        11: istore_3
+        12: iload_3
+        13: iconst_1
+        14: iadd
+        15: nop
+        16: ireturn
+      LineNumberTable:
+        line 10: 0
+        line 33: 1
+        line 10: 3
+        line 33: 4
+        line 10: 6
+        line 33: 7
+        line 10: 9
+        line 10: 10
+        line 10: 11
+        line 10: 15
+        line 10: 16
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     2 $i$a$-run-EffectsKt$shadow$1$nested$1$1   I
+            6       4     1 $i$a$-run-EffectsKt$shadow$1$nested$1   I
+            3      12     0 $i$a$-run-EffectsKt$shadow$1   I
+           12       3     3 nested   I
+
+  public static final int resumed(boolean);
+    descriptor: (Z)I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=5, locals=1, args_size=1
+         0: aconst_null
+         1: new           #77                 // class EffectsKt$resumed$1
+         4: dup
+         5: iload_0
+         6: aconst_null
+         7: invokespecial #81                 // Method EffectsKt$resumed$1."<init>":(ZLkotlin/coroutines/Continuation;)V
+        10: checkcast     #83                 // class kotlin/jvm/functions/Function2
+        13: iconst_1
+        14: aconst_null
+        15: invokestatic  #89                 // Method kotlinx/coroutines/BuildersKt.runBlocking$default:(Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
+        18: checkcast     #44                 // class java/lang/Number
+        21: invokevirtual #48                 // Method java/lang/Number.intValue:()I
+        24: ireturn
+      LineNumberTable:
+        line 14: 0
+        line 20: 24
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      25     0  flag   Z
+
+  public static final int resumedUnit();
+    descriptor: ()I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=4, locals=0, args_size=0
+         0: ldc           #92                 // String
+         2: putstatic     #98                 // Field Probe.trace:Ljava/lang/String;
+         5: aconst_null
+         6: new           #100                // class EffectsKt$resumedUnit$1
+         9: dup
+        10: aconst_null
+        11: invokespecial #103                // Method EffectsKt$resumedUnit$1."<init>":(Lkotlin/coroutines/Continuation;)V
+        14: checkcast     #83                 // class kotlin/jvm/functions/Function2
+        17: iconst_1
+        18: aconst_null
+        19: invokestatic  #89                 // Method kotlinx/coroutines/BuildersKt.runBlocking$default:(Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
+        22: pop
+        23: getstatic     #98                 // Field Probe.trace:Ljava/lang/String;
+        26: invokevirtual #106                // Method java/lang/String.length:()I
+        29: ireturn
+      LineNumberTable:
+        line 22: 0
+        line 23: 5
+        line 30: 23
+
+  private static final int outer$lambda$0(boolean);
+    descriptor: (Z)I
+    flags: (0x001a) ACC_PRIVATE, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=1, locals=2, args_size=1
+         0: nop
+         1: iconst_0
+         2: istore_1
+         3: iload_0
+         4: ifeq          10
+         7: bipush        7
+         9: ireturn
+        10: nop
+        11: bipush        9
+        13: ireturn
+      StackMapTable: number_of_entries = 1
+        frame_type = 252 /* append */
+          offset_delta = 10
+          locals = [ int ]
+      LineNumberTable:
+        line 6: 0
+        line 33: 1
+        line 6: 3
+        line 6: 10
+        line 6: 11
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            3       7     1 $i$a$-run-EffectsKt$outer$action$1$1   I
+            0      14     0 $flag   Z
+
+  private static final int unwind$lambda$0();
+    descriptor: ()I
+    flags: (0x001a) ACC_PRIVATE, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=5, args_size=0
+         0: new           #94                 // class Probe
+         3: dup
+         4: invokespecial #113                // Method Probe."<init>":()V
+         7: checkcast     #115                // class java/io/Closeable
+        10: astore_0
+        11: aconst_null
+        12: astore_1
+        13: nop
+        14: aload_0
+        15: checkcast     #94                 // class Probe
+        18: astore_2
+        19: iconst_0
+        20: istore_3
+        21: ldc           #117                // String B
+        23: invokestatic  #121                // Method Probe.mark:(Ljava/lang/String;)V
+        26: bipush        7
+        28: istore        4
+        30: aload_0
+        31: aload_1
+        32: invokestatic  #127                // Method kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+        35: iload         4
+        37: ireturn
+        38: astore_3
+        39: aload_3
+        40: astore_1
+        41: aload_3
+        42: athrow
+        43: astore_3
+        44: aload_0
+        45: aload_1
+        46: invokestatic  #127                // Method kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+        49: aload_3
+        50: athrow
+      Exception table:
+         from    to  target type
+            13    30    38   Class java/lang/Throwable
+            13    30    43   any
+            38    43    43   any
+            43    44    43   any
+      StackMapTable: number_of_entries = 2
+        frame_type = 255 /* full_frame */
+          offset_delta = 38
+          locals = [ class java/io/Closeable, null ]
+          stack = [ class java/lang/Throwable ]
+        frame_type = 255 /* full_frame */
+          offset_delta = 4
+          locals = [ class java/io/Closeable, class java/lang/Throwable ]
+          stack = [ class java/lang/Throwable ]
+      LineNumberTable:
+        line 8: 0
+        line 33: 19
+        line 8: 21
+        line 8: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+           21       7     3 $i$a$-use-EffectsKt$unwind$action$1$1   I
+           19       9     2    it   LProbe;
+
+  private static final int partial$lambda$0();
+    descriptor: ()I
+    flags: (0x001a) ACC_PRIVATE, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=11, args_size=0
+         0: new           #94                 // class Probe
+         3: dup
+         4: invokespecial #113                // Method Probe."<init>":()V
+         7: checkcast     #115                // class java/io/Closeable
+        10: astore_0
+        11: aconst_null
+        12: astore_1
+        13: nop
+        14: aload_0
+        15: checkcast     #94                 // class Probe
+        18: astore_2
+        19: iconst_0
+        20: istore_3
+        21: nop
+        22: iconst_0
+        23: istore        4
+        25: new           #94                 // class Probe
+        28: dup
+        29: invokespecial #113                // Method Probe."<init>":()V
+        32: checkcast     #115                // class java/io/Closeable
+        35: astore        5
+        37: aconst_null
+        38: astore        6
+        40: nop
+        41: aload         5
+        43: checkcast     #94                 // class Probe
+        46: astore        7
+        48: iconst_0
+        49: istore        8
+        51: iconst_3
+        52: istore        9
+        54: aload         5
+        56: aload         6
+        58: invokestatic  #127                // Method kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+        61: iload         9
+        63: goto          87
+        66: astore        8
+        68: aload         8
+        70: astore        6
+        72: aload         8
+        74: athrow
+        75: astore        8
+        77: aload         5
+        79: aload         6
+        81: invokestatic  #127                // Method kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+        84: aload         8
+        86: athrow
+        87: nop
+        88: istore        10
+        90: ldc           #132                // String A
+        92: invokestatic  #121                // Method Probe.mark:(Ljava/lang/String;)V
+        95: iload         10
+        97: iconst_1
+        98: iadd
+        99: istore_2
+       100: aload_0
+       101: aload_1
+       102: invokestatic  #127                // Method kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+       105: iload_2
+       106: goto          122
+       109: astore_3
+       110: aload_3
+       111: astore_1
+       112: aload_3
+       113: athrow
+       114: astore_3
+       115: aload_0
+       116: aload_1
+       117: invokestatic  #127                // Method kotlin/io/CloseableKt.closeFinally:(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+       120: aload_3
+       121: athrow
+       122: ireturn
+      Exception table:
+         from    to  target type
+            40    54    66   Class java/lang/Throwable
+            40    54    75   any
+            66    75    75   any
+            75    77    75   any
+            13   100   109   Class java/lang/Throwable
+            13   100   114   any
+           109   114   114   any
+           114   115   114   any
+      StackMapTable: number_of_entries = 6
+        frame_type = 255 /* full_frame */
+          offset_delta = 66
+          locals = [ class java/io/Closeable, null, class Probe, int, int, class java/io/Closeable, null ]
+          stack = [ class java/lang/Throwable ]
+        frame_type = 255 /* full_frame */
+          offset_delta = 8
+          locals = [ class java/io/Closeable, null, class Probe, int, int, class java/io/Closeable, class java/lang/Throwable ]
+          stack = [ class java/lang/Throwable ]
+        frame_type = 255 /* full_frame */
+          offset_delta = 11
+          locals = [ class java/io/Closeable, null, class Probe, int, int, class java/io/Closeable, null, class Probe, int, int ]
+          stack = [ int ]
+        frame_type = 255 /* full_frame */
+          offset_delta = 21
+          locals = [ class java/io/Closeable, null ]
+          stack = [ class java/lang/Throwable ]
+        frame_type = 255 /* full_frame */
+          offset_delta = 4
+          locals = [ class java/io/Closeable, class java/lang/Throwable ]
+          stack = [ class java/lang/Throwable ]
+        frame_type = 255 /* full_frame */
+          offset_delta = 7
+          locals = [ class java/io/Closeable, null, int, int, int, class java/io/Closeable, null, class Probe, int, int, int ]
+          stack = [ int ]
+      LineNumberTable:
+        line 9: 0
+        line 33: 19
+        line 9: 21
+        line 33: 22
+        line 9: 25
+        line 33: 48
+        line 9: 51
+        line 9: 87
+        line 9: 88
+        line 9: 99
+        line 9: 122
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+           51       1     8 $i$a$-use-EffectsKt$partial$action$1$1$got$1$1   I
+           48       4     7    it   LProbe;
+           25      62     4 $i$a$-run-EffectsKt$partial$action$1$1$got$1   I
+           21      78     3 $i$a$-use-EffectsKt$partial$action$1$1   I
+           90       9    10   got   I
+           19      80     2    it   LProbe;
+}
+InnerClasses:
+  static final #77;                       // class EffectsKt$resumed$1
+  static final #100;                      // class EffectsKt$resumedUnit$1
+SourceFile: "Effects.kt"
+SourceDebugExtension:
+  SMAP
+  Effects.kt
+  Kotlin
+  *S Kotlin
+  *F
+  + 1 Effects.kt
+  EffectsKt
+  + 2 fake.kt
+  kotlin/jvm/internal/FakeKt
+  *L
+  1#1,32:1
+  1#2:33
+  *E
+RuntimeVisibleAnnotations:
+  0: #136(#137=[I#138,I#139,I#140],#141=I#138,#142=I#143,#144=[s#145],#146=[s#5,s#91,s#14,s#91,s#18,s#91,s#51,s#56,s#64,s#70,s#75,s#90,s#147])
+    kotlin.Metadata(
+      mv=[2,3,0]
+      k=2
+      xi=48
+      d1=["\u0000\u0016\n\u0000\n\u0002\u0010\u000e\n\u0000\n\u0002\u0010\u000b\n\u0000\n\u0002\u0010\b\n\u0002\b\u0007\u001a\u000e\u0010\u0000\u001a\u00020\u00012\u0006\u0010\u0002\u001a\u00020\u0003\u001a\u000e\u0010\u0004\u001a\u00020\u00052\u0006\u0010\u0002\u001a\u00020\u0003\u001a\u0006\u0010\u0006\u001a\u00020\u0005\u001a\u0006\u0010\u0007\u001a\u00020\u0005\u001a\u0006\u0010\b\u001a\u00020\u0005\u001a\u0006\u0010\t\u001a\u00020\u0005\u001a\u000e\u0010\n\u001a\u00020\u00052\u0006\u0010\u0002\u001a\u00020\u0003\u001a\u0006\u0010\u000b\u001a\u00020\u0005¨\u0006\f"]
+      d2=["local","","flag","","outer","","middle","unwind","partial","shadow","resumed","resumedUnit","return_targets"]
+    )
+RuntimeInvisibleAnnotations:
+  0: #149(#150=[s#151])
+    kotlin.jvm.internal.SourceDebugExtension(
+      value=["SMAP\nEffects.kt\nKotlin\n*S Kotlin\n*F\n+ 1 Effects.kt\nEffectsKt\n+ 2 fake.kt\nkotlin/jvm/internal/FakeKt\n*L\n1#1,32:1\n1#2:33\n*E\n"]
+    )
+BootstrapMethods:
+  0: #34 REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+    Method arguments:
+      #21 ()Ljava/lang/Object;
+      #25 REF_invokeStatic EffectsKt.outer$lambda$0:(Z)I
+      #27 ()Ljava/lang/Integer;
+  1: #34 REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+    Method arguments:
+      #21 ()Ljava/lang/Object;
+      #60 REF_invokeStatic EffectsKt.unwind$lambda$0:()I
+      #27 ()Ljava/lang/Integer;
+  2: #34 REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+    Method arguments:
+      #21 ()Ljava/lang/Object;
+      #68 REF_invokeStatic EffectsKt.partial$lambda$0:()I
+      #27 ()Ljava/lang/Integer;

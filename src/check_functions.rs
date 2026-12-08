@@ -517,6 +517,12 @@ impl Checker<'_> {
             composer: None,
             composable_target: None,
             composable_body: composable,
+            label_returns: self.label_returns.lambda(
+                owner.clone(),
+                label,
+                Some(result.as_ref().clone()),
+                None,
+            ),
             inline_argument_modes: Vec::new(),
             inline_analysis: false,
             public_inline_body: self.public_inline_body,
@@ -673,9 +679,7 @@ impl Checker<'_> {
         }
         let last = statements.pop();
         let (mut body, returns) = checker.block_scoped(&statements, false)?;
-        if returns && last.is_some() {
-            return Err(Diagnostic::new(expr.offset, "Unreachable lambda result"));
-        }
+        let reachable_len = body.len();
         match last {
             Some(syntax::Statement {
                 kind: StatementKind::Expression(value),
@@ -712,6 +716,9 @@ impl Checker<'_> {
                 kind: ValueKind::Unit,
             })),
             None => return Err(Diagnostic::new(expr.offset, "Lambda must produce a result")),
+        }
+        if returns {
+            body.truncate(reachable_len);
         }
         if composable {
             self.validate_composable_groups(&mut body, expr.offset)?;
@@ -1272,6 +1279,19 @@ mod tests {
         assert!(error.message.contains("Non-local return"));
     }
     #[test]
+    fn unreachable_lambda_results_are_checked_without_emitting_a_return() {
+        let module =
+            checked("fun f(): Int { val fn: () -> Int = out@{ return@out 7; 99 }; return fn() }")
+                .unwrap();
+        assert_eq!(module.lambdas[0].function.body.len(), 1);
+        let error = checked(
+            "fun f(): Int { val fn: () -> Int = out@{ return@out 7; \"wrong\" }; return fn() }",
+        )
+        .err()
+        .unwrap();
+        assert!(error.message.contains("Type mismatch"));
+    }
+    #[test]
     fn ordinary_methods_retain_lambdas_and_capture_receivers() {
         let module = checked(
             "class Holder { fun run(): Int { val n=4; val fn: () -> Int = { n+1 }; return fn() } }",
@@ -1456,6 +1476,7 @@ mod shadowing_tests {
             composer: None,
             composable_target: None,
             composable_body: false,
+            label_returns: ReturnContext::default(),
             inline_argument_modes: Vec::new(),
             inline_analysis: false,
             public_inline_body: false,

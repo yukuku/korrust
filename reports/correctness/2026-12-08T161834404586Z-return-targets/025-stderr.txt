@@ -1,0 +1,3 @@
+target/checks/2026-12-08T161834404586Z-return-targets/forbidden-plain.kt:2:60: error: 'return' is prohibited here.
+fun invalid(): Int { val action: () -> Int = out@{ plain { return@out 1 }; 2 }; return action() }
+                                                           ^^^^^^^^^^
