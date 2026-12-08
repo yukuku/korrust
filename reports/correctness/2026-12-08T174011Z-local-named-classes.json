@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T17:40:11.995340+00:00",
+  "selection": "Support capture-free named local holder classes in Kotlin functions. Verify block scope, runtime construction, private enclosing types, Java reflection, Kotlin metadata, original AndroidBible tests and rendered output.",
+  "compiler": {
+    "source_revision": "857c3ea19bce8c82b960257783ec19ef64bd0239",
+    "binary_sha256": "be152b9c1259e9fbd817c1fad2364a46a32b798d0c01bbed7355b44546821841"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/check.rs": "2534bb628a762787a934674d56ca7dd89e99ca6b8eaad57f05bc02efbd073ed9",
+    "src/classpath.rs": "70a59a80b2c8eb13ace129d6bfbaba3c10ed8bf2f9c16bcebef948367aa82aa4",
+    "src/classpath/nested.rs": "872c1716ebc828d43b5f6fbc9f3df158a998ef1a9f2a839d85065bd1c5074c3c",
+    "src/classpath/source.rs": "3dc7b16e63031b0c02815e9f1e7f77a82f9f40b4442e6c3e36b87d3f9b724cbc",
+    "src/classpath/value_names.rs": "2b20ffbfa6786b886e1767ec576d4044b14cfd2bdcec13189926b8f5126ef5ce",
+    "src/lib.rs": "b4ef73f935494baf81c4ce802399ff8ade410f98bbd5195363b0969c07fb2b88",
+    "src/local_classes.rs": "ce968e7d70966c8a4a1378e83c66327e41143549b294ddd6375eb47862a0cc3c",
+    "src/local_classes_jvm.rs": "5c1705e5fda4dedfa4123bf33a12799f70084c55e67c38693ab99b2f3bf46af7",
+    "src/metadata.rs": "4fcfb37b68546dd6a43a4de9a2c2d754a7bf5749304ea970587fb3ef8d94380f",
+    "src/syntax.rs": "14e273c11bccc8f566ddf6fc825539535b44e93f79487b447dc30af7ce4fb483",
+    "tests/local_named_classes.rs": "6a158b0b70357bf51ba29a78aa3f7aeb8505c95a2fa372cc3a7cf15bcc025e59",
+    "tests/local_named_classes/BeforeDeclaration.kt": "8614d4a10ea0c7684e77c304063d161fa8c68a18dfdcf1e8542f0375c719e61b",
+    "tests/local_named_classes/Body.kt": "c92875b1bfe452eacdf82cfefe8228baf4156892e350815c2071ff4438adb716",
+    "tests/local_named_classes/Caller.java": "d8b82ab7ad972d14bcead1488d4182b0ae498c8f8967529080534b6850a7667a",
+    "tests/local_named_classes/ClassTypeCapture.kt": "d30dca590f760862b4bbdce3a55f3de50414281b82b1738f4dd785255ad6af01",
+    "tests/local_named_classes/Data.kt": "df401e0595f3c7b9e29d5bc601e9240b8ec4f8f55e75c797517c7d218edc1ec7",
+    "tests/local_named_classes/Default.kt": "af735f49f302cb1c4359f9cb31c45d0622058ae27b17b017fd119cd1abf238cc",
+    "tests/local_named_classes/DoWhileScope.kt": "69724bdcc70909fe1909ae0c1259280477c1445bb4b196b59628049e9657108b",
+    "tests/local_named_classes/Duplicate.kt": "0d640880e634d93d7722ac49f1f1e9a36fd790238ee5486682b829865f8a3196",
+    "tests/local_named_classes/FunctionTypeCapture.kt": "fea1b2bd30611f9f5204f18868ba6e8e0c665b61af2dca94a64b106642a20dea",
+    "tests/local_named_classes/Generic.kt": "8156ec5450c05ff43be3ef89605c7bbcb37ca4239dc113052f92991a999ba09c",
+    "tests/local_named_classes/LambdaContext.kt": "65899db077ba7c3a66033f74dcff09c44e375c4d86f33861002a8695e6c82651",
+    "tests/local_named_classes/LocalFunctionContext.kt": "c81c906cefacdf37f1d219b58573018025bcc271f46f154ef16382a8863283ee",
+    "tests/local_named_classes/MetadataCheck.java": "81a773a846bd4137d22cd9dbcfb4e7b63bd29e98c4eab08da09d55587cfbc475",
+    "tests/local_named_classes/OutOfScope.kt": "9ba9cbb44fa4f0b5028c8e531c07dda540622f6dd1c537ba742b78fd49c7e7e9",
+    "tests/local_named_classes/SelfType.kt": "5d5d24d5569735f9fa8e29da21f1ab935c3a391b0f9e341ca6db93284c16dab8",
+    "tests/local_named_classes/SiblingType.kt": "9c2308dc0d61b23afcf7d2bfe2713f330650afb014ce87d2a1bf8d845d360f64",
+    "tests/local_named_classes/Source.kt": "adde7cec70e347bf2846f70229f14e1e4238729166a9bd9764fc05a2400e5f93",
+    "tests/local_named_classes/UnrelatedPrivate.kt": "58ad36da84917227fc0b200d5f1177c912e10c56f5d7de3e5b5cf6ac3cdf09da",
+    "tests/local_named_classes/ValWrite.kt": "92a82d6ed3fb44c52d1cb18107f714c908b2a0d018ce816f3b6caa166d97665d",
+    "tests/local_named_classes/WrongArgument.kt": "566d378475d18412e3fb46d6347418bf97ed790a047372a1d74085ee1180bf6e"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test local_named_classes"
+  ],
+  "limitations": [
+    "Support is scoped to capture-free holders with supported primary constructors and properties. Capturing or executable local class bodies remain outside this feature. One of the two original AndroidBible files reaches a separate Paint.apply failure."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/346-korrust.log",
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/346-kotlin.log",
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/androidbible-junit.json",
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/androidbible.json",
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/clippy.log",
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/feature.log",
+    "reports/correctness/2026-12-08T174011Z-local-named-classes/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}
