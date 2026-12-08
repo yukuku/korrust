@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T16:35:30.889781+00:00",
+  "selection": "Infer generic receiver type arguments from ordinary member and extension calls in a single receiver lambda. Check source and compiled libraries, inferred public signatures, runtime behavior, and unchanged AndroidBible sources.",
+  "compiler": {
+    "source_revision": "2026c605bcb73a4fb08801f29a7a1a82ebd67017",
+    "binary_sha256": "484a9d207b6b421cda1fba21a7cc6f258c45db332862b329c592b3279b879d4a"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/check.rs": "6db744265f56effca72e48062cbc5bfc9b1cdfbf954f64ee2b6357a7dfe535ec",
+    "src/check_anonymous.rs": "26acf7de2d02af479b5a78a1f2c4ad441cc28b994fdd2e3932209dbbd59366d0",
+    "src/check_declarations.rs": "82056587fdb4f0f7b18a1430de6aedb615e6c2d93b577d664fed6a501f31b5e4",
+    "src/check_functions.rs": "521d6f11a7f747e68fd208997bfa931b087e34dabcf2b4671eae0e924c9594ac",
+    "src/check_interfaces.rs": "9ed6a0936b63e3f346a3141b5df01c72644bc6a99f16dcff0d57994595d5858d",
+    "src/check_member_extensions.rs": "318ad718546496845ae8f6bbcae9b74cb1e8a233fad1d853931f3fd735ea021c",
+    "src/check_objects.rs": "4ff7be260276d798e9854fc8c63b8ac524f2ec9a39071e153b5ac7b3aaf95209",
+    "src/check_operations.rs": "b242b544ba038a8b809da863505f8e47887a8644fdcb80b973c2e3d87620b758",
+    "src/check_relations.rs": "5bcaf476dbc7c8f7681c75a2f53973328efb322625087f70e07aa39ea4649157",
+    "tests/builder_inference.rs": "0a857e14af4a8b94ca510aa9b86a1aea6f55ea4caa49f05009066edb250f97e6",
+    "tests/builder_inference/Calls.java": "d552bff42132622058d9ffc73eb1c30969f105dffef184357cc41135ecb373e5",
+    "tests/builder_inference/Consumer.kt": "0bd67cd7808207f1c61717c1109e9de97aceaaceb236d8b1265af56d9486a366",
+    "tests/builder_inference/ConsumerCalls.java": "cfd32b704275652d09f4014d3638d34b790347582516832dc09cfbbbd56b47e6",
+    "tests/builder_inference/Dependencies.kt": "0f98f84662869e84b3bc57bedde868ab939821240af7f1292ad4d352e443ccf5",
+    "tests/builder_inference/Models.kt": "e9b7184acf2f7cd87fa1831ea0c693e28088fbe147bc07d87d297084451a1af1"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test builder_inference"
+  ],
+  "limitations": [
+    "Dependent nested receiver builders and inference shared across multiple unresolved builder lambdas are unsupported. The AndroidBible scope is two source files and one original JUnit test."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/345-korrust.log",
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/345-kotlin.log",
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/androidbible-junit.json",
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/androidbible.json",
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/clippy.log",
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/feature.log",
+    "reports/correctness/2026-12-08T163530Z-receiver-builder-inference/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}
