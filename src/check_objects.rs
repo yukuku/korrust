@@ -248,6 +248,7 @@ fn legacy_check(
         let signatures = Vec::new();
         let extensions = HashSet::new();
         let mut checker = Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,
@@ -347,6 +348,7 @@ fn legacy_check(
             classes,
         )?;
         let mut checker = Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,

@@ -426,6 +426,8 @@ impl Checker<'_> {
         offset: usize,
     ) -> Result<Option<Value>> {
         for receiver in self.extension_receivers.clone() {
+            let builder = self.builder_checkpoint();
+            let returns = self.label_returns.checkpoint();
             let next = self.next;
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
@@ -466,8 +468,11 @@ impl Checker<'_> {
                         || error.message.starts_with("Unsupported member receiver")
                         || error.message.starts_with("No applicable")
                         || error.code == "TYPE_MISMATCH"
-                        || error.code == "ARGUMENT_MAPPING_MISMATCH" =>
+                        || error.code == "ARGUMENT_MAPPING_MISMATCH"
+                        || (error.offset == offset && error.code == "NO_APPLICABLE_EXTENSION") =>
                 {
+                    self.restore_builder_checkpoint(builder);
+                    ReturnContext::restore(returns);
                     self.next = next;
                     self.initialized = initialized;
                     self.refinements = refinements;

@@ -649,6 +649,7 @@ pub(super) fn check_class_with_constants(
     }
     let mut mutable_fields: HashSet<_> = source.mutable_params.iter().cloned().collect();
     let mut initializer_checker = Checker {
+        builder_inference: None,
         composer: None,
         composable_target: None,
         composable_body: false,
@@ -840,6 +841,7 @@ pub(super) fn check_class_with_constants(
         }
         if let Some(expr) = &property.initializer {
             let mut checker = Checker {
+                builder_inference: None,
                 composer: None,
                 composable_target: None,
                 composable_body: false,
@@ -1338,6 +1340,7 @@ pub(super) fn check_class_with_constants(
             }
         }
         let mut checker = Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,
@@ -2353,6 +2356,7 @@ impl<'a> DeclarationContext<'a> {
     }
     pub fn checker(&self, receiver: bool, next: u16, result: Type) -> Checker<'_> {
         Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,

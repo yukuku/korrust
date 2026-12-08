@@ -514,6 +514,7 @@ impl Checker<'_> {
             }
         }
         let mut checker = Checker {
+            builder_inference: self.builder_inference.clone(),
             composer: None,
             composable_target: None,
             composable_body: composable,
@@ -1473,6 +1474,7 @@ mod shadowing_tests {
             },
         )]);
         let mut checker = Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,

@@ -752,6 +752,7 @@ type LocalDefaultBindings = HashMap<(Option<u8>, String), Rc<LocalFunctionDefaul
 
 #[derive(Clone)]
 struct Checker<'a> {
+    builder_inference: Option<Rc<RefCell<relations::BuilderInference>>>,
     composer: Option<Local>,
     composable_target: Option<String>,
     composable_body: bool,
@@ -1212,6 +1213,7 @@ impl Checker<'_> {
         offset: usize,
     ) -> Result<usize> {
         let mapping = Self::argument_mapping(params, defaults, args, named, offset)?;
+        let builder_checkpoint = self.builder_checkpoint();
         let saved_contract_registration = self.contract_registration;
         let saved_contract_facts = self.contract_facts.clone();
         let return_checkpoint = self.label_returns.checkpoint();
@@ -1239,6 +1241,7 @@ impl Checker<'_> {
             Ok(score * 64 + params.len().saturating_sub(args.len()))
         })();
         ReturnContext::restore(return_checkpoint);
+        self.restore_builder_checkpoint(builder_checkpoint);
         self.lambdas.borrow_mut().truncate(lambda_count);
         self.contract_facts = saved_contract_facts;
         self.contract_registration = saved_contract_registration;
@@ -1270,7 +1273,9 @@ impl Checker<'_> {
             let saved_contract_facts = self.contract_facts.clone();
             let next = self.next;
             let count = self.lambdas.borrow().len();
+            let builder_checkpoint = self.builder_checkpoint();
             let specialized = self.specialize_source(*id, args, explicit, offset);
+            self.restore_builder_checkpoint(builder_checkpoint);
             self.contract_facts = saved_contract_facts;
             self.contract_registration = saved_contract_registration;
             self.next = next;
@@ -1393,8 +1398,10 @@ impl Checker<'_> {
             let next = self.next;
             let count = self.lambdas.borrow().len();
             let changing_cells = self.changing_cells.clone();
+            let builder_checkpoint = self.builder_checkpoint();
             let specialized =
                 self.specialize_method_expected(original, normalized, explicit, expected, offset);
+            self.restore_builder_checkpoint(builder_checkpoint);
             self.contract_facts = saved_contract_facts;
             self.contract_registration = saved_contract_registration;
             self.next = next;
@@ -2884,6 +2891,30 @@ impl Checker<'_> {
     }
     #[allow(clippy::only_used_in_recursion)]
     fn coerce(&self, value: Value, expected: Type, offset: usize) -> Result<Value> {
+        if value.ty != expected
+            && let Some(compatible) = self.builder_constraint(&expected, &value.ty)
+        {
+            if compatible {
+                return Ok(Value {
+                    ty: expected,
+                    kind: value.kind,
+                });
+            }
+            return Err(Diagnostic::new(
+                offset,
+                "Conflicting builder inference constraints",
+            ));
+        }
+        if value.ty != expected && self.builder_mentions(&value.ty) {
+            return Err(Diagnostic::new(
+                offset,
+                "Reading a postponed builder type requires unsupported upper constraints",
+            )
+            .with_kind(
+                crate::DiagnosticKind::UnsupportedLanguage,
+                "BUILDER_INFERENCE_READ_UNSUPPORTED",
+            ));
+        }
         let value = if expected.is_reference()
             && !expected.is_nullable()
             && !matches!(expected, Type::Platform(_))
@@ -8454,6 +8485,7 @@ pub fn check_with_owner(
     for (id, function) in source.functions.iter().enumerate() {
         let (params, return_type) = signatures[id].clone();
         let mut checker = Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,

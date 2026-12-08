@@ -872,7 +872,77 @@ pub(super) fn validate_type_arguments_with_classes(
     validate(ty, cp, classes, offset, 0)
 }
 
+#[derive(Clone)]
+pub(super) struct BuilderInference {
+    parameters: HashSet<String>,
+    substitutions: HashMap<String, Type>,
+}
+
 impl Checker<'_> {
+    pub(super) fn builder_mentions(&self, ty: &Type) -> bool {
+        self.builder_inference.as_ref().is_some_and(|state| {
+            state
+                .borrow()
+                .parameters
+                .iter()
+                .any(|name| mentions(ty, name))
+        })
+    }
+
+    pub(super) fn builder_checkpoint(&self) -> Option<BuilderInference> {
+        self.builder_inference
+            .as_ref()
+            .map(|state| state.borrow().clone())
+    }
+
+    pub(super) fn restore_builder_checkpoint(&self, checkpoint: Option<BuilderInference>) {
+        if let (Some(state), Some(checkpoint)) = (&self.builder_inference, checkpoint) {
+            *state.borrow_mut() = checkpoint;
+        }
+    }
+
+    pub(super) fn builder_constraint(&self, pattern: &Type, actual: &Type) -> Option<bool> {
+        let state = self.builder_inference.as_ref()?;
+        let parameters = state.borrow().parameters.clone();
+        if !parameters.iter().any(|name| mentions(pattern, name)) {
+            return None;
+        }
+        if self.subtype(actual, pattern) {
+            return Some(true);
+        }
+        let mut additions = HashMap::new();
+        if !self.infer_constraints(pattern, actual, &mut additions, &HashSet::new(), 0) {
+            return Some(false);
+        }
+        let expected = substitute(pattern, &additions);
+        if parameters.iter().any(|name| mentions(&expected, name))
+            || !self.subtype(actual, &expected)
+        {
+            return Some(false);
+        }
+        let mut substitutions = state.borrow().substitutions.clone();
+        for (name, ty) in additions {
+            if parameters.contains(&name)
+                && !self.infer_constraints(
+                    &Type::Parameter {
+                        name,
+                        upper_bound: Box::new(Type::Nullable(Box::new(Type::Java(
+                            "java/lang/Object".into(),
+                        )))),
+                    },
+                    &ty,
+                    &mut substitutions,
+                    &HashSet::new(),
+                    0,
+                )
+            {
+                return Some(false);
+            }
+        }
+        state.borrow_mut().substitutions = substitutions;
+        Some(true)
+    }
+
     pub(super) fn subtype(&self, actual: &Type, expected: &Type) -> bool {
         self.subtype_at(actual, expected, 0)
     }
@@ -900,6 +970,11 @@ impl Checker<'_> {
             Type::Parameter { name, .. } => {
                 let actual = actual.base();
                 if let Some(existing) = substitutions.get(name).cloned() {
+                    if existing != *actual
+                        && let Some(compatible) = self.builder_constraint(&existing, actual)
+                    {
+                        return compatible;
+                    }
                     if fixed.contains(name) {
                         return self.subtype(actual, &existing);
                     }
@@ -1046,6 +1121,107 @@ impl Checker<'_> {
                         })
             }
         }
+    }
+
+    fn infer_builder_lambda(
+        &mut self,
+        pattern: &Type,
+        expr: &Expr,
+        substitutions: &mut HashMap<String, Type>,
+        fixed: &HashSet<String>,
+        parameters: &HashSet<String>,
+    ) -> Result<()> {
+        let pattern = substitute(pattern, substitutions);
+        let pattern = if let Type::Nullable(inner) = pattern.base() {
+            inner.as_ref()
+        } else {
+            &pattern
+        };
+        let (Type::ReceiverFunction { receiver, .. }
+        | Type::SuspendReceiverFunction { receiver, .. }) = pattern.base()
+        else {
+            return Ok(());
+        };
+        let unresolved = parameters
+            .iter()
+            .filter(|name| mentions(receiver, name))
+            .cloned()
+            .collect::<Vec<_>>();
+        if self.builder_mentions(receiver) {
+            return Err(Diagnostic::new(
+                expr.offset,
+                "Dependent nested receiver builders are unsupported",
+            )
+            .with_kind(
+                crate::DiagnosticKind::UnsupportedLanguage,
+                "BUILDER_INFERENCE_RECEIVER_UNSUPPORTED",
+            ));
+        }
+        if unresolved.is_empty() {
+            return Ok(());
+        }
+        if self.builder_inference.is_some() || matches!(receiver.base(), Type::Parameter { .. }) {
+            return Err(Diagnostic::new(
+                expr.offset,
+                "Nested builder inference and direct type-variable receivers are unsupported",
+            )
+            .with_kind(
+                crate::DiagnosticKind::UnsupportedLanguage,
+                "BUILDER_INFERENCE_RECEIVER_UNSUPPORTED",
+            ));
+        }
+        let mut postponed = HashMap::new();
+        let mut names = HashMap::new();
+        for name in unresolved {
+            let fresh = format!("$builder${}${name}", expr.offset);
+            names.insert(fresh.clone(), name.clone());
+            postponed.insert(
+                name,
+                Type::Parameter {
+                    name: fresh,
+                    upper_bound: Box::new(Type::Nullable(Box::new(Type::Java(
+                        "java/lang/Object".into(),
+                    )))),
+                },
+            );
+        }
+        let pattern = substitute(pattern, &postponed);
+        let state = Rc::new(RefCell::new(BuilderInference {
+            parameters: names.keys().cloned().collect(),
+            substitutions: HashMap::new(),
+        }));
+        let mut probe = self.clone();
+        probe.builder_inference = Some(state.clone());
+        let count = self.lambdas.borrow().len();
+        let checkpoint = self.label_returns.checkpoint();
+        let checked =
+            probe.infer_lambda_result(&pattern, expr, substitutions, fixed, parameters, None);
+        self.lambdas.borrow_mut().truncate(count);
+        ReturnContext::restore(checkpoint);
+        checked?;
+        for (name, ty) in state.borrow().substitutions.iter() {
+            let Some(original) = names.get(name) else {
+                continue;
+            };
+            if !self.infer_constraints(
+                &Type::Parameter {
+                    name: original.clone(),
+                    upper_bound: Box::new(Type::Nullable(Box::new(Type::Java(
+                        "java/lang/Object".into(),
+                    )))),
+                },
+                ty,
+                substitutions,
+                fixed,
+                0,
+            ) {
+                return Err(Diagnostic::new(
+                    expr.offset,
+                    "Conflicting builder type constraints",
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn infer_lambda_result(
@@ -1221,7 +1397,9 @@ impl Checker<'_> {
             }
         };
         let output = substitute(result, substitutions);
-        if !parameters.iter().any(|name| mentions(&output, name)) {
+        if self.builder_inference.is_none()
+            && !parameters.iter().any(|name| mentions(&output, name))
+        {
             return Ok(());
         }
         let params = params
@@ -1835,6 +2013,23 @@ impl Checker<'_> {
             .iter()
             .map(|parameter| parameter.name.clone())
             .collect::<HashSet<_>>();
+        let mut builder_hints = result_hints.clone();
+        builder_hints.extend(substitutions.clone());
+        let needing_builder = mapping.iter().filter(|index| {
+            let ty = substitute(&params[**index].1, &builder_hints);
+            matches!(ty.base(), Type::ReceiverFunction { receiver, .. } | Type::SuspendReceiverFunction { receiver, .. }
+                if parameter_names.iter().any(|name| mentions(receiver, name)))
+        }).count();
+        if needing_builder > 1 {
+            return Err(Diagnostic::new(
+                offset,
+                "Inference across multiple receiver lambdas is unsupported",
+            )
+            .with_kind(
+                crate::DiagnosticKind::UnsupportedLanguage,
+                "MULTI_LAMBDA_BUILDER_INFERENCE_UNSUPPORTED",
+            ));
+        }
         for (arg, index) in args.iter().zip(&mapping) {
             let arg = if let ExprKind::NamedArgument(_, expr) | ExprKind::TrailingLambda(expr) =
                 &arg.kind
@@ -1859,6 +2054,20 @@ impl Checker<'_> {
             } else {
                 None
             };
+            let mut builder_hints = result_hints.clone();
+            builder_hints.extend(substitutions.clone());
+            let builder_pattern = substitute(&params[*index].1, &builder_hints);
+            let builder = self.infer_builder_lambda(
+                &builder_pattern,
+                arg,
+                &mut substitutions,
+                &fixed,
+                &parameter_names,
+            );
+            if let Err(error) = builder {
+                self.nonlocal_result = previous_nonlocal;
+                return Err(error);
+            }
             let inferred = self.infer_lambda_result(
                 &params[*index].1,
                 arg,
@@ -2164,6 +2373,7 @@ mod tests {
 
     fn with_checker(cp: &Classpath, action: impl FnOnce(&mut Checker<'_>)) {
         let mut checker = Checker {
+            builder_inference: None,
             composer: None,
             composable_target: None,
             composable_body: false,
