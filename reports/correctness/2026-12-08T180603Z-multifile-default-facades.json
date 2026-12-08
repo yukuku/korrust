@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T18:06:03.910126+00:00",
+  "selection": "Repair static multifile default argument resolution using Kotlin declaration metadata and validate the accessible physical JVM bridge. Exercise original compiled coroutine libraries on AndroidBible.",
+  "compiler": {
+    "source_revision": "a115532f4205b1e316c64c9e8339921ef06bde31",
+    "binary_sha256": "6479d03743c00dc00d541afe889edb1057a15c420282898938fe68abefc333e3"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/check_binary_defaults.rs": "cf2406f37152f8eb8d7d256c6e96b20948e98ce0e442bbd112e0f80b0d91feb6",
+    "tests/binary_default_dispatch.rs": "5e8349e1cb705f244badafd2ed19b1ed71badfa5e11ae9fbf126792e27ae288e",
+    "tests/binary_default_dispatch/Calls.java": "ca9495649fd75cae49d4763980547567eb41972f7da3c21b3d42acc98e1ebc87",
+    "tests/binary_default_dispatch/Consumer.kt": "bea8a7132aac92d7149ccdfb27d95de91a286c672864dcea08b387afec1e4718",
+    "tests/binary_default_dispatch/FacadePart.kt": "2564ce11e6993fcb84dab6544e2b2496de42256dc6408898fbe4e5662669d789"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test binary_default_dispatch"
+  ],
+  "limitations": [
+    "The original AndroidBible cohort here covers six unchanged source files and the original Robolectric suites for SyncRecordingTest and VersionDownloadWorkerTest."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/320-korrust.log",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/320-kotlin.log",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/345-korrust.log",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/345-kotlin.log",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/androidbible-junit.json",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/androidbible.json",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/clippy.log",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/feature.log",
+    "reports/correctness/2026-12-08T180603Z-multifile-default-facades/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}

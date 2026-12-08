@@ -1,5 +1,11 @@
 package dispatch.consumer
 
+import facade.probe.answer
+import facade.probe.twice
+import facade.probe.choose
+import facade.probe.tag
+import facade.probe.sourceNamed
+
 import dispatch.library.Contract
 import dispatch.library.ContractOverride
 import dispatch.library.Override
@@ -41,3 +47,15 @@ fun inheritedFacade(value: String): Boolean = value.contains("needle")
 fun topExtension(): String = text(1, "receiver").decorateTop()
 fun inheritedClass(target: Override): String = target.combine()
 fun inheritedInterface(target: ContractOverride): String = target.combine()
+
+fun facadeDefault(): Int = answer()
+fun facadeExplicit(): Int = answer(seed = 3)
+fun facadeOrdinary(): Int = twice(3)
+fun facadeGenericDefault(): String = choose("seed")
+fun facadeGenericExplicit(): String = choose("seed", fallback = "provided")
+fun facadeGenericPrimitive(): Int = choose(9)
+fun facadeExtension(): String = text(1, "receiver").tag()
+fun facadeExtensionExplicit(): String = text(1, "receiver").tag(suffix = text(2, "provided"))
+
+fun facadeRenamedDefault(): Int = sourceNamed()
+fun facadeRenamedExplicit(): Int = sourceNamed(seed = 4)

@@ -32,6 +32,16 @@ public final class Calls {
     }
     public static void main(String[] args) {
         LibraryKt.reset();
+        equal(ConsumerKt.facadeRenamedDefault(), 13); events(0);
+        equal(ConsumerKt.facadeRenamedExplicit(), 6); events(0);
+        equal(ConsumerKt.facadeDefault(), 8); events(0);
+        equal(ConsumerKt.facadeExplicit(), 4); events(0);
+        equal(ConsumerKt.facadeOrdinary(), 6); events(0);
+        equal(ConsumerKt.facadeGenericDefault(), "seed"); events(0);
+        equal(ConsumerKt.facadeGenericExplicit(), "provided"); events(0);
+        equal(ConsumerKt.facadeGenericPrimitive(), 9); events(0);
+        equal(ConsumerKt.facadeExtension(), "receiver:tail"); events(1);
+        equal(ConsumerKt.facadeExtensionExplicit(), "receiver:provided"); events(12);
         equal(ConsumerKt.inheritedFacade("a needle here"), true); events(0);
         equal(ConsumerKt.inheritedFacade("absent"), false); events(0);
         equal(ConsumerKt.topExtension(), "receiver:top"); events(13);
