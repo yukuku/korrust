@@ -679,9 +679,7 @@ impl Checker<'_> {
         }
         let last = statements.pop();
         let (mut body, returns) = checker.block_scoped(&statements, false)?;
-        if returns && last.is_some() {
-            return Err(Diagnostic::new(expr.offset, "Unreachable lambda result"));
-        }
+        let reachable_len = body.len();
         match last {
             Some(syntax::Statement {
                 kind: StatementKind::Expression(value),
@@ -718,6 +716,9 @@ impl Checker<'_> {
                 kind: ValueKind::Unit,
             })),
             None => return Err(Diagnostic::new(expr.offset, "Lambda must produce a result")),
+        }
+        if returns {
+            body.truncate(reachable_len);
         }
         if composable {
             self.validate_composable_groups(&mut body, expr.offset)?;
@@ -1276,6 +1277,19 @@ mod tests {
             .err()
             .unwrap();
         assert!(error.message.contains("Non-local return"));
+    }
+    #[test]
+    fn unreachable_lambda_results_are_checked_without_emitting_a_return() {
+        let module =
+            checked("fun f(): Int { val fn: () -> Int = out@{ return@out 7; 99 }; return fn() }")
+                .unwrap();
+        assert_eq!(module.lambdas[0].function.body.len(), 1);
+        let error = checked(
+            "fun f(): Int { val fn: () -> Int = out@{ return@out 7; \"wrong\" }; return fn() }",
+        )
+        .err()
+        .unwrap();
+        assert!(error.message.contains("Type mismatch"));
     }
     #[test]
     fn ordinary_methods_retain_lambdas_and_capture_receivers() {
