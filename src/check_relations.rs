@@ -514,6 +514,123 @@ fn substitute_method(mut method: JavaMethod, substitutions: &HashMap<String, Typ
     method
 }
 
+fn invariant_array_element(ty: &Type) -> Option<&Type> {
+    match ty {
+        Type::StringArray => Some(&Type::String),
+        Type::Array(element) => Some(element),
+        _ => None,
+    }
+}
+
+fn invariant_component_matches(actual: &Type, expected: &Type, depth: usize) -> bool {
+    if depth > 64 {
+        return false;
+    }
+    if actual == expected {
+        return true;
+    }
+    match (actual, expected) {
+        (Type::Platform(inner), _) if inner.is_nullable() => {
+            return invariant_component_matches(inner, expected, depth + 1);
+        }
+        (_, Type::Platform(inner)) if inner.is_nullable() => {
+            return invariant_component_matches(actual, inner, depth + 1);
+        }
+        (Type::Platform(inner), Type::Nullable(other))
+        | (Type::Nullable(inner), Type::Platform(other))
+        | (Type::Nullable(inner), Type::Nullable(other)) => {
+            return invariant_component_matches(inner, other, depth + 1);
+        }
+        (Type::Platform(inner), _) => {
+            return invariant_component_matches(inner, expected, depth + 1);
+        }
+        (_, Type::Platform(inner)) => {
+            return invariant_component_matches(actual, inner, depth + 1);
+        }
+        _ => {}
+    }
+    if let (Some(actual), Some(expected)) = (
+        invariant_array_element(actual),
+        invariant_array_element(expected),
+    ) {
+        return invariant_component_matches(actual, expected, depth + 1);
+    }
+    match (actual, expected) {
+        (Type::OutArray(actual), Type::OutArray(expected))
+        | (Type::List(actual), Type::List(expected))
+        | (Type::MutableList(actual), Type::MutableList(expected))
+        | (
+            Type::FlexibleList(actual),
+            Type::List(expected) | Type::MutableList(expected) | Type::FlexibleList(expected),
+        )
+        | (Type::List(actual) | Type::MutableList(actual), Type::FlexibleList(expected))
+        | (Type::ThreadLocal(actual), Type::ThreadLocal(expected)) => {
+            invariant_component_matches(actual, expected, depth + 1)
+        }
+        (
+            Type::Parameterized {
+                name: actual_name,
+                arguments: actual_args,
+            },
+            Type::Parameterized {
+                name: expected_name,
+                arguments: expected_args,
+            },
+        ) => {
+            actual_name == expected_name
+                && actual_args.len() == expected_args.len()
+                && actual_args
+                    .iter()
+                    .zip(expected_args)
+                    .all(|(actual, expected)| {
+                        actual.variance == expected.variance
+                            && match (&actual.ty, &expected.ty) {
+                                (Some(actual), Some(expected)) => {
+                                    invariant_component_matches(actual, expected, depth + 1)
+                                }
+                                (None, None) => true,
+                                _ => false,
+                            }
+                    })
+        }
+        (
+            Type::Function {
+                params: actual_params,
+                result: actual_result,
+            },
+            Type::Function {
+                params: expected_params,
+                result: expected_result,
+            },
+        )
+        | (
+            Type::SuspendFunction {
+                params: actual_params,
+                result: actual_result,
+            },
+            Type::SuspendFunction {
+                params: expected_params,
+                result: expected_result,
+            },
+        ) => {
+            actual_params.len() == expected_params.len()
+                && actual_params
+                    .iter()
+                    .zip(expected_params)
+                    .all(|(actual, expected)| {
+                        invariant_component_matches(actual, expected, depth + 1)
+                    })
+                && invariant_component_matches(actual_result, expected_result, depth + 1)
+        }
+        (Type::Java(owner), other) | (other, Type::Java(owner))
+            if !other.is_reference() || other == &Type::String =>
+        {
+            relation_owner(other) == Some(owner)
+        }
+        _ => false,
+    }
+}
+
 pub(super) fn subtype_at(cp: &Classpath, actual: &Type, expected: &Type, depth: usize) -> bool {
     if depth > 64 {
         return false;
@@ -566,9 +683,11 @@ pub(super) fn subtype_at(cp: &Classpath, actual: &Type, expected: &Type, depth: 
     {
         return true;
     }
-    if matches!((actual, expected), (Type::StringArray, Type::Array(element)) | (Type::Array(element), Type::StringArray) if element.as_ref() == &Type::String)
-    {
-        return true;
+    if let (Some(actual), Some(expected)) = (
+        invariant_array_element(actual),
+        invariant_array_element(expected),
+    ) {
+        return invariant_component_matches(actual, expected, depth + 1);
     }
     fn function_parts(ty: &Type) -> Option<(Vec<&Type>, &Type)> {
         match ty {
@@ -617,9 +736,6 @@ pub(super) fn subtype_at(cp: &Classpath, actual: &Type, expected: &Type, depth: 
     if matches!(actual, Type::OutArray(_)) && matches!(expected, Type::Array(_) | Type::StringArray)
     {
         return false;
-    }
-    if let (Type::Array(a), Type::Array(e)) = (actual, expected) {
-        return a == e;
     }
     if let (
         Type::ReceiverFunction {

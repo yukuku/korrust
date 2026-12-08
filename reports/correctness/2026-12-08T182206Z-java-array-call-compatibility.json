@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T18:22:06.985971+00:00",
+  "selection": "Restore regular Kotlin call and generic inference compatibility for Java platform array components, preserving precise Kotlin nullability and projections.",
+  "compiler": {
+    "source_revision": "7f29dea3c3526d2efeab6235ae21437aade48084",
+    "binary_sha256": "3c3c529cf9a0969fa13b7f8a59c43560e9dfb5f867c15a841e3b2a8c243f2521"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/check_relations.rs": "cb75080a5d2341eaaf20aa307fa84dd5752d3af1cbc605ba1014bd1b5824d722",
+    "tests/java_array_platform_calls.rs": "26fa5ddcee55e8e470b960a556cb332d9c9f97b2a739c6ff0b2270e74090c3a2",
+    "tests/java_array_platform_calls/AnnotatedNullableRoot.kt": "029e5d97d9efc68b079c5ed308598563aff123f9dd3980c12c7dbdf453511f2e",
+    "tests/java_array_platform_calls/BoxedSubstitution.kt": "dbe12ed536e108f5d89e8b64eef011c19e52c2f3835556421ed9925f7231d393",
+    "tests/java_array_platform_calls/Caller.java": "33a90c1b3180c858ddda7075342da5d9a1fe8772236da764a1779836724a791f",
+    "tests/java_array_platform_calls/Consumer.kt": "4f8d1d7f4050c70e8e8a6674ae36399021f718bb8c23cc8ceb9c8639fbc97270",
+    "tests/java_array_platform_calls/KotlinGenericNullable.kt": "571e956d750ce92ea4fc042efa5736dd156ee8e5ed32bcdb05b2625958ea386f",
+    "tests/java_array_platform_calls/KotlinNestedNullable.kt": "9d01085271b0755c206b2cebb6ef56b466773428461e704efb1d62ef51c8e006",
+    "tests/java_array_platform_calls/KotlinNestedProjection.kt": "57ae35e439de5e7d95aef02a70feb231ab0a1a0d934d7ec1a53392a4c4736a11",
+    "tests/java_array_platform_calls/KotlinNullableComponent.kt": "91e7fe032b8476eea1a4104b82e896f8f86a1616525bcc2f74969622a93c516e",
+    "tests/java_array_platform_calls/KotlinProjection.kt": "714b5ad68f4ec215b49ffb6c3d645198b510cdbe472986710bc2f65bf8fe463c",
+    "tests/java_array_platform_calls/Library.kt": "fa70a92a86de79e2226cd1276f3004f2e63b2d032e4c184dadf7f93a69b160e4",
+    "tests/java_array_platform_calls/SubstitutedNullable.kt": "9bc03b07e25f980f3b7b9e217af6c7bd5e0add5b76ef43967697ba58ce08020d",
+    "tests/java_array_platform_calls/SubstitutedProjection.kt": "89ae2e402bf82654f2bc47e066e9b6a7af24325a5301684903ee46a86e023cd8",
+    "tests/java_array_platform_calls/WrongDepth.kt": "849224bfb90f9c4c98062dc198257e48c0e4ac687db1ce1ca52a1b9244daa84e",
+    "tests/java_array_platform_calls/WrongElement.kt": "77cb0d26bb4d9acc561d80aae8bbbd77b020d1634a848efad5977f37b6f428fd",
+    "tests/java_array_platform_calls/java/callsprobe/Api.java": "1cef4e443a9601cd167b344586e20238524e6a83bfed1fe33f9efd47083f4427",
+    "tests/java_array_platform_calls/java/callsprobe/Box.java": "04241373d4810d75a12f7b01f6e80ddbf61250c9d4624624795bb6fccacf2c22",
+    "tests/java_array_platform_calls/java/callsprobe/GenericApi.java": "4226e1024ac9e91e7159ecbb82f25cab0ad5f6525484d25a5f73ba506d3250d3"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test java_array_platform_calls"
+  ],
+  "limitations": [
+    "AndroidBible scope includes two previously compiling original regression cases and three original Java provider overrides. Runtime evidence covers the two regression suites."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/246-korrust.log",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/246-kotlin.log",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/253-korrust.log",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/253-kotlin.log",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/androidbible-junit.json",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/androidbible.json",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/clippy.log",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/feature.log",
+    "reports/correctness/2026-12-08T182206Z-java-array-call-compatibility/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}
