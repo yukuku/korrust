@@ -223,19 +223,10 @@ impl Classpath {
                                 .check_java_import_visibility(caller, &class.name, offset)
                                 .is_ok()
                     };
-                    if !jvm_visible
-                        || !classifier_visible
-                        || !internal_visible
-                        || matches!(visibility, Some(5))
-                    {
+                    if !jvm_visible || !classifier_visible || !internal_visible {
                         inaccessible = true;
                     }
-                    if jvm_visible
-                        && !class.unsupported
-                        && internal_visible
-                        && classifier_visible
-                        && !matches!(visibility, Some(5))
-                    {
+                    if jvm_visible && !class.unsupported && internal_visible && classifier_visible {
                         symbols.insert(
                             format!("class:{}", class.name),
                             ValueSymbol::Classifier(Box::new(class)),

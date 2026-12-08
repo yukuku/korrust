@@ -6,6 +6,8 @@ mod compiled_inline;
 mod const_eval;
 mod inner_classes;
 mod jvm_descriptor;
+mod local_classes;
+mod local_classes_jvm;
 mod metadata;
 mod object_lowering;
 mod value_abi;
@@ -198,6 +200,7 @@ pub fn compile_batch_with_options(
     let mut units = Vec::new();
     let mut owner_sources = std::collections::HashMap::new();
     let mut lexical_parents = std::collections::HashMap::new();
+    let mut local_contexts = std::collections::HashMap::new();
     for input in &sources {
         let source = input.source.as_str();
         let file_name = input.file_name.as_str();
@@ -329,6 +332,25 @@ pub fn compile_batch_with_options(
             declaration_units(declaration, owner, module, &mut units, &mut lexical_parents)
                 .map_err(|error| error.for_source(&input.identity))?;
         }
+        let original_end = units.len();
+        for index in first_unit..original_end {
+            let owner = units[index].0.clone();
+            let extracted = local_classes::lower(&mut units[index].1, &owner)
+                .map_err(|error| error.for_source(&input.identity))?;
+            for local in extracted {
+                let context = units[index].1.clone();
+                declaration_units(
+                    syntax::Declaration::Class(local.class),
+                    local.context.owner.clone(),
+                    &context,
+                    &mut units,
+                    &mut lexical_parents,
+                )
+                .map_err(|error| error.for_source(&input.identity))?;
+                classpath.register_local_class(&local.context.owner, &owner);
+                local_contexts.insert(local.context.owner.clone(), local.context);
+            }
+        }
         for (owner, _) in &units[first_unit..] {
             if owner_sources.insert(owner.clone(), source_index).is_some() {
                 return Err(Diagnostic::new(
@@ -340,6 +362,18 @@ pub fn compile_batch_with_options(
                     "DUPLICATE_SOURCE_DECLARATION",
                 )
                 .for_source(&input.identity));
+            }
+        }
+    }
+    for (index, module) in modules.iter().enumerate() {
+        for (_, path, offset) in &module.imports {
+            if local_contexts
+                .keys()
+                .any(|owner| path == owner || path == &owner.replace('$', "/"))
+            {
+                return Err(Diagnostic::new(*offset, "Local classes cannot be imported")
+                    .with_kind(DiagnosticKind::InvalidKotlin, "LOCAL_CLASS_IMPORT_INVALID")
+                    .for_source(&sources[index].identity));
             }
         }
     }
@@ -418,6 +452,7 @@ pub fn compile_batch_with_options(
     }
     let source_names = units
         .iter()
+        .filter(|(owner, _)| !local_contexts.contains_key(owner))
         .filter_map(|(owner, unit)| {
             unit.class_decl
                 .as_ref()
@@ -452,7 +487,10 @@ pub fn compile_batch_with_options(
         } else {
             format!("{package}/<imports>")
         };
-        for (_, path, offset) in &mut module.imports {
+        for (alias, path, offset) in &mut module.imports {
+            if alias.starts_with("<local-class-") {
+                continue;
+            }
             if let Some((_, normalized)) = companion_constant_imports
                 .iter()
                 .find(|(original, _)| original == path)
@@ -535,10 +573,19 @@ pub fn compile_batch_with_options(
         );
     }
     for (owner, unit) in &mut units {
-        let own_name = source_names
-            .iter()
-            .find(|(_, path)| path == owner)
-            .map(|(name, _)| name.as_str());
+        let own_name = local_contexts
+            .get(owner)
+            .map(|context| context.short_name.as_str())
+            .or_else(|| {
+                source_names
+                    .iter()
+                    .find(|(_, path)| path == owner)
+                    .map(|(name, _)| name.as_str())
+            });
+        if local_contexts.contains_key(owner) {
+            unit.imports
+                .retain(|(alias, _, _)| Some(alias.as_str()) != own_name);
+        }
         let mut lexical_classifiers = std::collections::BTreeMap::new();
         for parent in std::iter::successors(Some(&*owner), |parent| lexical_parents.get(*parent)) {
             for (name, path) in &source_names {
@@ -1009,6 +1056,79 @@ pub fn compile_batch_with_options(
         classpath.register_source_output(file)?;
     }
     add_nested_attributes(&mut files, &units, &lexical_parents)?;
+    let mut resolved_locals = Vec::new();
+    for context in local_contexts.values() {
+        let index = units
+            .iter()
+            .position(|(owner, _)| owner == &context.enclosing_owner)
+            .unwrap();
+        let CheckedUnit::Module(checked) = &checked[index] else {
+            unreachable!()
+        };
+        let imports = units[index]
+            .1
+            .imports
+            .iter()
+            .map(|(alias, owner, _)| (alias.clone(), owner.clone()))
+            .collect();
+        let params = context
+            .function
+            .receiver
+            .iter()
+            .chain(context.function.params.iter().map(|(_, ty)| ty))
+            .map(|ty| {
+                check::resolve_type_checked(
+                    ty,
+                    &imports,
+                    context.function.offset,
+                    &classpath,
+                    &std::collections::HashMap::new(),
+                )
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let functions: Vec<_> = checked
+            .functions
+            .iter()
+            .chain(
+                checked
+                    .class_decl
+                    .iter()
+                    .flat_map(|class| class.methods.iter()),
+            )
+            .chain(
+                checked
+                    .object_decl
+                    .iter()
+                    .flat_map(|object| object.methods.iter().map(|method| &method.function)),
+            )
+            .filter(|function| {
+                function.name == context.function.name
+                    && function.params.iter().map(|(_, ty)| ty).eq(params.iter())
+            })
+            .collect();
+        let [function] = functions.as_slice() else {
+            return Err(locate(
+                Diagnostic::new(
+                    context.function.offset,
+                    "Enclosing local class callable signature is unsupported",
+                )
+                .with_kind(
+                    DiagnosticKind::UnsupportedLanguage,
+                    "LOCAL_CLASS_CONTEXT_UNSUPPORTED",
+                ),
+                &context.owner,
+            ));
+        };
+        resolved_locals.push(local_classes_jvm::Context {
+            owner: context.owner.clone(),
+            short_name: context.short_name.clone(),
+            enclosing_owner: context.enclosing_owner.clone(),
+            method_name: function.jvm_name().into(),
+            method_descriptor: function.descriptor(),
+        });
+    }
+    resolved_locals.sort_by(|a, b| a.owner.cmp(&b.owner));
+    local_classes_jvm::apply(&mut files, &resolved_locals)?;
     let mut outputs = files
         .into_iter()
         .zip(file_sources)
@@ -1863,7 +1983,11 @@ fn emit_unit_without_annotations(
             declaration,
             internal_name,
             file_name,
-            &metadata::for_checked_class(
+            &(if _classpath.is_local_class(internal_name) {
+                metadata::for_checked_local_class
+            } else {
+                metadata::for_checked_class
+            })(
                 source_declaration,
                 declaration,
                 internal_name,

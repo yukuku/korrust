@@ -80,6 +80,7 @@ pub(crate) struct Classpath {
     friends: std::collections::HashSet<PathBuf>,
     value_scopes: std::cell::RefCell<std::collections::HashMap<String, value_names::ValueScope>>,
     lexical_parents: std::cell::RefCell<std::collections::HashMap<String, String>>,
+    local_classes: std::cell::RefCell<std::collections::HashSet<String>>,
     nested_access: std::cell::RefCell<std::collections::HashMap<String, u16>>,
     source_files: std::cell::RefCell<std::collections::HashMap<String, (String, bool)>>,
     source_stable_getters: std::cell::RefCell<std::collections::HashSet<(String, String)>>,
@@ -705,7 +706,14 @@ impl Classpath {
                 }
             }
         }
-        names.into_iter().map(|name| self.load(&name)).collect()
+        let mut classes = Vec::new();
+        for name in names {
+            let class = self.load(&name)?;
+            if !self.is_local_class(&class.name) {
+                classes.push(class);
+            }
+        }
+        Ok(classes)
     }
     pub(crate) fn register_source_file(&self, owner: &str, identity: &str, facade: bool) {
         self.source_files
@@ -740,13 +748,13 @@ impl Classpath {
 
     pub(crate) fn kotlin_classifier(&self, name: &str) -> Option<JavaClass> {
         if let Ok(class) = self.load(name) {
-            return class.kotlin_class.then_some(class);
+            return (class.kotlin_class && !self.is_local_class(&class.name)).then_some(class);
         }
         let parts = name.split('/').collect::<Vec<_>>();
         for split in (1..parts.len()).rev() {
             let candidate = format!("{}${}", parts[..split].join("/"), parts[split..].join("$"));
             if let Ok(class) = self.load(&candidate) {
-                if class.kotlin_class {
+                if class.kotlin_class && !self.is_local_class(&class.name) {
                     return Some(class);
                 }
             }
@@ -758,6 +766,29 @@ impl Classpath {
         self.lexical_parents
             .borrow_mut()
             .insert(child.into(), parent.into());
+    }
+
+    pub(crate) fn register_local_class(&self, owner: &str, enclosing_owner: &str) {
+        self.local_classes.borrow_mut().insert(owner.into());
+        self.register_lexical_parent(owner, enclosing_owner);
+        if let Some(class) = self.cache.borrow_mut().get_mut(owner)
+            && let Some(library) = &mut class.library
+        {
+            library.kotlin_visibility = Some(5);
+        }
+        let package = owner.rsplit_once('/').map_or("", |(package, _)| package);
+        self.package_names.borrow_mut().remove(package);
+        self.package_index.borrow_mut().remove(package);
+    }
+
+    pub(crate) fn is_local_class(&self, owner: &str) -> bool {
+        self.local_classes.borrow().contains(owner)
+            || self.cache.borrow().get(owner).is_some_and(|class| {
+                class
+                    .library
+                    .as_ref()
+                    .is_some_and(|library| library.kotlin_visibility == Some(5))
+            })
     }
 
     pub(crate) fn lexical_parent(&self, owner: &str) -> Option<String> {
@@ -800,6 +831,14 @@ impl Classpath {
     ) -> bool {
         let mut current = owner.to_owned();
         for _ in 0..64 {
+            if self.local_classes.borrow().contains(&current) {
+                let Some(parent) = self.lexical_parent(&current) else {
+                    return false;
+                };
+                if !self.lexically_within(caller, &parent) {
+                    return false;
+                }
+            }
             if let Ok(class) = self.load(&current) {
                 match class
                     .library
@@ -816,6 +855,7 @@ impl Classpath {
                         }
                     }
                     Some(0) if !allow_internal || !self.internal_visible(&current) => return false,
+                    Some(5) if !self.local_classes.borrow().contains(&current) => return false,
                     _ => {}
                 }
             }
@@ -831,6 +871,9 @@ impl Classpath {
     pub(crate) fn private_domain(&self, owner: &str) -> Option<String> {
         let mut current = owner.to_owned();
         for _ in 0..64 {
+            if self.is_local_class(&current) {
+                return Some(current);
+            }
             let private = self.load(&current).ok().is_some_and(|class| {
                 class
                     .library
@@ -1025,7 +1068,12 @@ impl Classpath {
         self.package_index.borrow_mut().clear();
     }
 
-    pub(crate) fn register_source(&self, class: JavaClass) {
+    pub(crate) fn register_source(&self, mut class: JavaClass) {
+        if self.local_classes.borrow().contains(&class.name)
+            && let Some(library) = &mut class.library
+        {
+            library.kotlin_visibility = Some(5);
+        }
         self.missing_classes
             .borrow_mut()
             .retain(|(owner, _), _| owner != &class.name);
@@ -1143,6 +1191,7 @@ impl Classpath {
             friends,
             value_scopes: Default::default(),
             lexical_parents: Default::default(),
+            local_classes: Default::default(),
             nested_access: Default::default(),
             source_files: Default::default(),
             source_stable_getters: Default::default(),
@@ -1703,6 +1752,7 @@ impl Classpath {
         if self.is_source(owner) {
             let nested = format!("{owner}${short}");
             if self.is_source(&nested)
+                && !self.is_local_class(&nested)
                 && self
                     .lexical_parents
                     .borrow()
@@ -1760,7 +1810,11 @@ impl Classpath {
             return Err(invalid());
         }
         if let Some(names) = self.package_names.borrow().get(&package) {
-            return names.iter().map(|name| self.load(name)).collect();
+            return names
+                .iter()
+                .filter(|name| !self.is_local_class(name))
+                .map(|name| self.load(name))
+                .collect();
         }
         let mut names = std::collections::BTreeSet::new();
         if let Some(class) = builtin {
@@ -1768,7 +1822,9 @@ impl Classpath {
         }
 
         for name in self.sources.borrow().iter() {
-            if name.rsplit_once('/').map_or("", |(package, _)| package) == package {
+            if name.rsplit_once('/').map_or("", |(package, _)| package) == package
+                && !self.is_local_class(name)
+            {
                 names.insert(name.clone());
             }
         }
@@ -1784,11 +1840,15 @@ impl Classpath {
                 }
             }
         }
-        let names = names.into_iter().collect::<Vec<_>>();
         let classes = names
             .iter()
             .map(|name| self.load(name))
-            .collect::<Result<_>>()?;
+            .collect::<Result<Vec<_>>>()?;
+        let classes = classes
+            .into_iter()
+            .filter(|class| !self.is_local_class(&class.name))
+            .collect::<Vec<_>>();
+        let names = classes.iter().map(|class| class.name.clone()).collect();
         self.package_names.borrow_mut().insert(package, names);
         Ok(classes)
     }

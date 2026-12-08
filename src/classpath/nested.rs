@@ -6,7 +6,24 @@ pub(crate) fn attributes(
     entries: &[(String, String, String, u16)],
     anonymous: &[String],
 ) -> Result<Vec<u8>> {
-    if entries.is_empty() && anonymous.is_empty() {
+    attributes_with_enclosing(bytes, entries, anonymous, None)
+}
+
+pub(crate) fn local_attributes(
+    bytes: &[u8],
+    entries: &[(String, String, String, u16)],
+    enclosing: Option<(&str, &str, &str)>,
+) -> Result<Vec<u8>> {
+    attributes_with_enclosing(bytes, entries, &[], enclosing)
+}
+
+fn attributes_with_enclosing(
+    bytes: &[u8],
+    entries: &[(String, String, String, u16)],
+    anonymous: &[String],
+    enclosing: Option<(&str, &str, &str)>,
+) -> Result<Vec<u8>> {
+    if entries.is_empty() && anonymous.is_empty() && enclosing.is_none() {
         return Ok(bytes.to_vec());
     }
     let mut reader = Reader { bytes, offset: 8 };
@@ -96,7 +113,11 @@ pub(crate) fn attributes(
                     existing.push(row.to_vec());
                 }
             }
-        } else {
+        } else if enclosing.is_none()
+            || names
+                .get(&name)
+                .is_none_or(|name| name != "EnclosingMethod")
+        {
             kept.push(bytes[start..reader.offset].to_vec());
         }
     }
@@ -144,7 +165,14 @@ pub(crate) fn attributes(
     for (name, outer, short, access) in entries {
         let mut row = Vec::new();
         row.extend(class(&mut pool, &mut count, name)?.to_be_bytes());
-        row.extend(class(&mut pool, &mut count, outer)?.to_be_bytes());
+        row.extend(
+            if outer.is_empty() {
+                0
+            } else {
+                class(&mut pool, &mut count, outer)?
+            }
+            .to_be_bytes(),
+        );
         row.extend(text(&mut pool, &mut count, short)?.to_be_bytes());
         row.extend(access.to_be_bytes());
         rows.push(row);
@@ -154,6 +182,24 @@ pub(crate) fn attributes(
         row.extend([0, 0, 0, 0, 0, 0x19]);
         rows.push(row);
     }
+    let enclosing_attribute = if let Some((owner, name, descriptor)) = enclosing {
+        let attribute_name = text(&mut pool, &mut count, "EnclosingMethod")?;
+        let owner = class(&mut pool, &mut count, owner)?;
+        let name = text(&mut pool, &mut count, name)?;
+        let descriptor = text(&mut pool, &mut count, descriptor)?;
+        let method = count;
+        count = count.checked_add(1).ok_or_else(invalid)?;
+        pool.push(12);
+        pool.extend(name.to_be_bytes());
+        pool.extend(descriptor.to_be_bytes());
+        let mut attribute = attribute_name.to_be_bytes().to_vec();
+        attribute.extend(4u32.to_be_bytes());
+        attribute.extend(owner.to_be_bytes());
+        attribute.extend(method.to_be_bytes());
+        Some(attribute)
+    } else {
+        None
+    };
     let mut result = bytes[..8].to_vec();
     result.extend(count.to_be_bytes());
     result.extend(&bytes[10..pool_end]);
@@ -161,7 +207,7 @@ pub(crate) fn attributes(
     result.extend((if private { access & !1 } else { access }).to_be_bytes());
     result.extend(&bytes[pool_end + 2..attr_start]);
     result.extend(
-        u16::try_from(kept.len() + 1)
+        u16::try_from(kept.len() + 1 + usize::from(enclosing_attribute.is_some()))
             .map_err(|_| invalid())?
             .to_be_bytes(),
     );
@@ -181,6 +227,9 @@ pub(crate) fn attributes(
     );
     for row in rows {
         result.extend(row);
+    }
+    if let Some(attribute) = enclosing_attribute {
+        result.extend(attribute);
     }
     Ok(result)
 }

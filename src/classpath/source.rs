@@ -1814,6 +1814,9 @@ pub(super) fn validate_private_signatures(
     let nonpublic_scope = |scope: &str| {
         let mut current = scope.to_owned();
         for _ in 0..64 {
+            if cp.is_local_class(&current) {
+                return true;
+            }
             if cp.load(&current).is_ok_and(|class| {
                 class
                     .library
