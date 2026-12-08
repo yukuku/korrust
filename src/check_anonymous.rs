@@ -136,8 +136,13 @@ pub(super) fn check_exposed_types(source: &syntax::Module, classpath: &Classpath
     Ok(())
 }
 
-fn override_type(actual: &Type, expected: &Type) -> bool {
-    declarations::override_type_matches(expected, actual)
+fn override_type(
+    method: &JavaMethod,
+    actual: &Type,
+    expected: &Type,
+    parameter: Option<usize>,
+) -> bool {
+    declarations::override_method_type_matches(method, expected, actual, parameter)
 }
 
 impl Checker<'_> {
@@ -604,10 +609,11 @@ impl Checker<'_> {
                 .filter(|method| {
                     class_method_types(method).is_ok_and(|(types, _)| {
                         types.len() == params.len()
-                            && types
-                                .iter()
-                                .zip(&params)
-                                .all(|(expected, (_, actual))| override_type(actual, expected))
+                            && types.iter().zip(&params).enumerate().all(
+                                |(index, (expected, (_, actual)))| {
+                                    override_type(method, actual, expected, Some(index))
+                                },
+                            )
                     })
                 })
                 .collect::<Vec<_>>();
@@ -754,7 +760,7 @@ impl Checker<'_> {
             let (_, mut result) = class_method_types(&method)?;
             if !source.result_inferred {
                 let declared_result = self.resolve(&source.result, source.offset)?;
-                let compatible = override_type(&declared_result, &result)
+                let compatible = override_type(&method, &declared_result, &result, None)
                     || declared_result.descriptor() == result.descriptor()
                         && self.subtype(&declared_result, &result);
                 if !compatible {
@@ -783,7 +789,7 @@ impl Checker<'_> {
                         "ANONYMOUS_OVERRIDE_RESULT_MISMATCH",
                     ));
                 }
-                precise_results |= !override_type(&declared_result, &result);
+                precise_results |= !override_type(&method, &declared_result, &result, None);
                 result = declared_result;
             }
             if !source.suspend_
@@ -1134,7 +1140,7 @@ impl Checker<'_> {
                 let inferred = probe.value(expression);
                 checker.lambdas.borrow_mut().truncate(saved_count);
                 let inferred = inferred?;
-                let compatible = override_type(&inferred.ty, &result)
+                let compatible = override_type(&method, &inferred.ty, &result, None)
                     || inferred.ty.descriptor() == result.descriptor()
                         && checker.subtype(&inferred.ty, &result);
                 if !compatible {
@@ -1155,7 +1161,7 @@ impl Checker<'_> {
                         "ANONYMOUS_OVERRIDE_RESULT_MISMATCH",
                     ));
                 }
-                precise_results |= !override_type(&inferred.ty, &result);
+                precise_results |= !override_type(&method, &inferred.ty, &result, None);
                 result = inferred.ty;
                 checker.result = result.clone();
             }

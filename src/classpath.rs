@@ -223,7 +223,14 @@ pub(crate) struct LibraryTypeAlias {
 }
 
 #[derive(Clone, Debug, Default)]
+pub(crate) struct JavaArrayPaths {
+    pub parameters: Vec<Vec<Vec<usize>>>,
+    pub result: Vec<Vec<usize>>,
+}
+
+#[derive(Clone, Debug, Default)]
 pub(crate) struct LibraryMethod {
+    pub java_array_paths: Option<JavaArrayPaths>,
     pub compose: Option<compose_abi::Call>,
     pub stable_result: bool,
     pub default_code: Option<JavaCode>,

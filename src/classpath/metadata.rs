@@ -700,6 +700,7 @@ pub(super) fn builtin_nullable_to_string(bytes: &[u8]) -> Result<Option<JavaMeth
             kotlin_result: Some(Type::String),
             kotlin_internal: false,
             library: Some(LibraryMethod {
+                java_array_paths: None,
                 kotlin_declared: true,
                 kotlin_public: true,
                 source_name: name.into(),
@@ -784,6 +785,7 @@ fn parse_builtin_array_factories(bytes: &[u8]) -> Result<Vec<JavaMethod>> {
             kotlin_result: Some(returned),
             kotlin_internal: false,
             library: Some(LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,
@@ -1014,6 +1016,7 @@ fn builtin_declarations(
             kotlin_result: Some(returned),
             kotlin_internal: false,
             library: requested_name.map(|_| LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,
@@ -1709,6 +1712,7 @@ fn attach_member(
         parameter_modes.insert(0, crate::syntax::InlineParameterMode::Ordinary);
     }
     method.library = Some(LibraryMethod {
+        java_array_paths: None,
         compose,
         stable_result: attributes[*index]
             .annotations
@@ -1765,6 +1769,7 @@ fn remember_callable(
             && method.library.is_none()
         {
             method.library = Some(LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,

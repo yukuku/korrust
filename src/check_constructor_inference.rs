@@ -177,6 +177,7 @@ impl Checker<'_> {
             let metadata = method
                 .library
                 .get_or_insert_with(|| crate::classpath::LibraryMethod {
+                    java_array_paths: None,
                     source_name: "<init>".into(),
                     kotlin_declared: class.kotlin_class,
                     kotlin_public: true,

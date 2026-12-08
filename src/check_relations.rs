@@ -1573,6 +1573,7 @@ impl Checker<'_> {
             ),
             kotlin_result: Some(result.clone()),
             library: Some(crate::classpath::LibraryMethod {
+                java_array_paths: None,
                 compose: None,
                 stable_result: false,
                 default_code: None,
