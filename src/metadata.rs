@@ -1085,12 +1085,23 @@ fn class_metadata(
     anonymous: bool,
     checked: Option<&crate::check::ClassDecl>,
 ) -> Result<Metadata> {
+    class_metadata_identity(class, internal_name, imports, anonymous, false, checked)
+}
+
+fn class_metadata_identity(
+    class: &ClassDecl,
+    internal_name: &str,
+    imports: Imports<'_>,
+    anonymous: bool,
+    local: bool,
+    checked: Option<&crate::check::ClassDecl>,
+) -> Result<Metadata> {
     let mut strings = Strings::default();
     strings.checked_methods(checked.into_iter().flat_map(|class| class.methods.iter()));
     let mut proto = Proto::default();
     proto.number(
         1,
-        (if anonymous {
+        (if anonymous || local {
             10
         } else if class.private {
             2
@@ -1112,13 +1123,13 @@ fn class_metadata(
                 0
             },
     );
-    let class_id = if anonymous {
+    let class_id = if anonymous || local {
         internal_name.into()
     } else {
         internal_name.replace('$', ".")
     };
     let name = strings.id(&class_id)?;
-    if anonymous {
+    if anonymous || local {
         strings.local_names.push(name);
     }
     proto.number(3, name);
@@ -1829,6 +1840,25 @@ pub(crate) fn for_checked_class(
     owner: &str,
     imports: Imports<'_>,
 ) -> Result<Metadata> {
+    checked_class_metadata(source, checked, owner, imports, false)
+}
+
+pub(crate) fn for_checked_local_class(
+    source: &ClassDecl,
+    checked: &crate::check::ClassDecl,
+    owner: &str,
+    imports: Imports<'_>,
+) -> Result<Metadata> {
+    checked_class_metadata(source, checked, owner, imports, true)
+}
+
+fn checked_class_metadata(
+    source: &ClassDecl,
+    checked: &crate::check::ClassDecl,
+    owner: &str,
+    imports: Imports<'_>,
+    local: bool,
+) -> Result<Metadata> {
     let mut bindings = imports.to_vec();
     bindings.push((source.name.clone(), owner.into(), source.offset));
     fn bind(source: &Type, checked: &Type, bindings: &mut Vec<(String, String, usize)>) {
@@ -1926,7 +1956,7 @@ pub(crate) fn for_checked_class(
             }
         }
     }
-    class_metadata(source, owner, &bindings, false, Some(checked))
+    class_metadata_identity(source, owner, &bindings, false, local, Some(checked))
 }
 
 pub(crate) fn for_class_companion(
@@ -3370,6 +3400,56 @@ fn literal_initializer(expression: Option<&crate::syntax::Expr>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_local_class_metadata_retains_constructor_and_properties() {
+        let source =
+            crate::syntax::parse("class Holder(val text: String, var count: Int)").unwrap();
+        let metadata = class_metadata_identity(
+            source.class_decl.as_ref().unwrap(),
+            "example/FixtureKt$make$Holder",
+            &[],
+            false,
+            true,
+            None,
+        )
+        .unwrap();
+        let declaration = metadata_fields(&metadata);
+        assert_eq!(
+            declaration.iter().find(|(key, _, _)| *key == 1).unwrap().1,
+            Some(10)
+        );
+        let name = declaration
+            .iter()
+            .find(|(key, _, _)| *key == 3)
+            .unwrap()
+            .1
+            .unwrap();
+        assert_eq!(
+            metadata.data2[name as usize],
+            "example/FixtureKt$make$Holder"
+        );
+        assert_eq!(
+            declaration.iter().filter(|(key, _, _)| *key == 8).count(),
+            1
+        );
+        assert_eq!(
+            declaration.iter().filter(|(key, _, _)| *key == 10).count(),
+            2
+        );
+        let bytes = metadata.data1[0][1..]
+            .iter()
+            .map(|unit| *unit as u8)
+            .collect::<Vec<_>>();
+        let mut offset = 0;
+        let length = AbiProto::varint(&bytes, &mut offset).unwrap() as usize;
+        let table = fields(&bytes[offset..offset + length]);
+        assert!(
+            table
+                .iter()
+                .any(|(key, _, payload)| *key == 5 && payload == &[name as u8])
+        );
+    }
 
     fn metadata_fields(metadata: &Metadata) -> Vec<(u32, Option<u64>, Vec<u8>)> {
         let bytes = metadata
