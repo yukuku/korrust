@@ -1,0 +1,79 @@
+{
+  "reduced_kotlin": "fun probe() = \"outer\".let { a3 -> \"outer\".let { a2 -> \"outer\".let { a1 -> \"outer\".let { a0 -> \"value\" } } } }\n",
+  "reduced_kotlin_sha256": "8f4f90f9085a61cfa6acfee6cd075e3db20a614f4d1cf41e49eddf5aa6774780",
+  "candidate_binary_sha256": "825a22c4605e4d8cdf96f196be1303afb11698771ca0bd571f2480c03dab5570",
+  "reduced_cases": [
+    {
+      "version": "pr18",
+      "source": "let-4.kt",
+      "stack_bytes": 3211264,
+      "elapsed": 3.924,
+      "exit": 0,
+      "diagnostic": ""
+    },
+    {
+      "version": "pr19",
+      "source": "let-4.kt",
+      "stack_bytes": 3211264,
+      "elapsed": 4.319,
+      "exit": 0,
+      "diagnostic": ""
+    },
+    {
+      "version": "pr20",
+      "source": "let-4.kt",
+      "stack_bytes": 3211264,
+      "elapsed": 4.056,
+      "exit": 0,
+      "diagnostic": ""
+    },
+    {
+      "version": "pr21",
+      "source": "let-4.kt",
+      "stack_bytes": 3211264,
+      "elapsed": 2.907,
+      "exit": -6,
+      "diagnostic": "\nthread 'main' has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+    },
+    {
+      "version": "corrected",
+      "stack_bytes": 3211264,
+      "exit": 0,
+      "diagnostic": ""
+    }
+  ],
+  "original_comparisons": [
+    {
+      "version": "pr18",
+      "id": 159,
+      "source_sha256": "697a1a5623c588af1620fcd15f97db883f56e17723ac33b95c0b6ab975b2c8e0",
+      "stack_bytes": 8388608,
+      "configuration": "resolved",
+      "exit_code": 1,
+      "diagnostic": "{\"source_identity\":\"/workspace/korrust/benchmarks/sources/androidbible/Alkitab/src/main/java/yuku/alkitab/base/util/VersionDownloadWorker.kt\",\"offset\":0,\"category\":\"invalid_kotlin\",\"code\":\"SUSPEND_CALL_CONTEXT_INVALID\",\"message\":\"Suspend calls require a suspend function context\",\"path\":\"/workspace/korrust/benchmarks/sources/androidbible/Alkitab/src/main/java/yuku/alkitab/base/util/VersionDownloadWorker.kt\",\"line\":1,\"column\":1}",
+      "outcome": "rejected"
+    },
+    {
+      "version": "pr20",
+      "id": 159,
+      "source_sha256": "697a1a5623c588af1620fcd15f97db883f56e17723ac33b95c0b6ab975b2c8e0",
+      "stack_bytes": 8388608,
+      "configuration": "resolved",
+      "exit_code": 1,
+      "diagnostic": "{\"source_identity\":\"/workspace/korrust/benchmarks/sources/androidbible/Alkitab/src/main/java/yuku/alkitab/base/util/VersionDownloadWorker.kt\",\"offset\":0,\"category\":\"invalid_kotlin\",\"code\":\"SUSPEND_CALL_CONTEXT_INVALID\",\"message\":\"Suspend calls require a suspend function context\",\"path\":\"/workspace/korrust/benchmarks/sources/androidbible/Alkitab/src/main/java/yuku/alkitab/base/util/VersionDownloadWorker.kt\",\"line\":1,\"column\":1}",
+      "outcome": "rejected"
+    },
+    {
+      "version": "pr21",
+      "id": 159,
+      "source_sha256": "697a1a5623c588af1620fcd15f97db883f56e17723ac33b95c0b6ab975b2c8e0",
+      "stack_bytes": 8388608,
+      "configuration": "resolved",
+      "exit_code": -6,
+      "diagnostic": "thread 'main' has overflowed its stack\nfatal runtime error: stack overflow, aborting",
+      "outcome": "compiler_error"
+    }
+  ],
+  "reproduce_reduced": "ulimit -s 3136 && korrust let-4.kt -cp references/kotlinc/lib/kotlin-stdlib.jar -d output",
+  "original_note": "The corrected compiler result on the unchanged AndroidBible source is recorded in androidbible.json."
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T17:52:13.934152+00:00",
+  "selection": "Correct the stack-space regression introduced by inline Java array declaration metadata. Compare the same nested Kotlin calls and original AndroidBible source on before/after compilers, preserving strict Java and Kotlin array override behavior.",
+  "compiler": {
+    "source_revision": "24e64f64b451487be7a965b819e23989be20c13d",
+    "binary_sha256": "825a22c4605e4d8cdf96f196be1303afb11698771ca0bd571f2480c03dab5570"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/classpath.rs": "18939fbb3b7275b8de0918685aeb897bb54ce0e2c0d34931920f6ac68c55d8b4",
+    "src/classpath/signature.rs": "a635418957cd7a2f299e07eb60adfcf1506f878d8e05601b1cc4b84dac77af81"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test java_array_overrides"
+  ],
+  "limitations": [
+    "Default native OS stack 8 MiB for the unchanged AndroidBible source. The reduced Kotlin regression uses a fixed smaller limit for differential testing. A normal unsupported-language rejection does not count as successful AndroidBible compilation."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T175213Z-compact-java-array-provenance/androidbible.json",
+    "reports/correctness/2026-12-08T175213Z-compact-java-array-provenance/clippy.log",
+    "reports/correctness/2026-12-08T175213Z-compact-java-array-provenance/feature.log",
+    "reports/correctness/2026-12-08T175213Z-compact-java-array-provenance/library.log",
+    "reports/correctness/2026-12-08T175213Z-compact-java-array-provenance/stack-regression.json"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}
