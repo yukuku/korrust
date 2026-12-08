@@ -19,6 +19,90 @@ pub(crate) struct Metadata {
 }
 
 impl Metadata {
+    pub(crate) fn with_local_properties(
+        mut self,
+        properties: &[crate::classpath::LocalProperty],
+    ) -> Result<Self> {
+        if properties.is_empty() {
+            return Ok(self);
+        }
+        if !matches!(self.kind, 1 | 2) {
+            return Err(Diagnostic::new(
+                0,
+                "Local delegate metadata requires a class or package container",
+            )
+            .with_kind(
+                crate::DiagnosticKind::UnsupportedLanguage,
+                "LOCAL_DELEGATE_CONTAINER_UNSUPPORTED",
+            ));
+        }
+        let bytes = self
+            .data1
+            .iter()
+            .flatten()
+            .skip(1)
+            .map(|unit| {
+                u8::try_from(*unit)
+                    .map_err(|_| Diagnostic::new(0, "Invalid generated Kotlin metadata"))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut offset = 0;
+        let mut length = 0usize;
+        let mut shift = 0;
+        loop {
+            let byte = *bytes
+                .get(offset)
+                .ok_or_else(|| Diagnostic::new(0, "Missing Kotlin string table"))?;
+            offset += 1;
+            length |= usize::from(byte & 127) << shift;
+            if byte & 128 == 0 {
+                break;
+            }
+            shift += 7;
+            if shift >= usize::BITS {
+                return Err(Diagnostic::new(0, "Invalid Kotlin string table length"));
+            }
+        }
+        let end = offset
+            .checked_add(length)
+            .filter(|end| *end <= bytes.len())
+            .ok_or_else(|| Diagnostic::new(0, "Invalid Kotlin string table"))?;
+        let mut table = Proto(bytes[offset..end].to_vec());
+        let mut payload = Proto(bytes[end..].to_vec());
+        let original_count = self.data2.len();
+        let mut strings = Strings {
+            values: self.data2,
+            raw_values: self.raw_data2,
+            ..Strings::default()
+        };
+        for (index, value) in strings.values.iter().enumerate() {
+            strings.indices.entry(value.clone()).or_insert(index as u32);
+        }
+        for property in properties {
+            let mut local = Proto::default();
+            local.number(2, strings.id(&property.name)?);
+            local.message(3, &type_proto(&property.ty, &[], &mut strings)?);
+            local.number(
+                11,
+                32768 | 512 | 10 | if property.mutable { 256 | 1024 } else { 0 },
+            );
+            payload.message(102, &local);
+        }
+        if strings.values.len() > original_count {
+            let mut record = Proto::default();
+            record.number(1, (strings.values.len() - original_count) as u32);
+            table.message(1, &record);
+        }
+        let mut encoded = Proto::default();
+        encoded.varint(table.0.len() as u64);
+        encoded.0.extend(table.0);
+        encoded.0.extend(payload.0);
+        self.data1 = encode_bytes(&encoded.0);
+        self.data2 = strings.values;
+        self.raw_data2 = strings.raw_values;
+        Ok(self)
+    }
+
     pub(crate) fn in_module(mut self, module_name: &str) -> Result<Self> {
         if module_name == "main" {
             return Ok(self);

@@ -7,6 +7,7 @@ impl Checker<'_> {
         expected: &Type,
     ) -> Result<Value> {
         let previous = self.clone();
+        let local_properties = self.classpath.local_property_snapshot();
         let count = self.lambdas.borrow().len();
         let value = self.value(arg);
         if value
@@ -16,6 +17,7 @@ impl Checker<'_> {
             return value;
         }
         *self = previous;
+        self.classpath.restore_local_properties(local_properties);
         self.lambdas.borrow_mut().truncate(count);
         self.argument_value(arg, expected)
     }
