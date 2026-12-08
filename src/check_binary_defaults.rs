@@ -28,16 +28,37 @@ impl Checker<'_> {
         {
             return Ok(None);
         }
-        let declarations = self.classpath.methods(&method.owner)?;
+        let mut declarations = self.classpath.methods(&method.owner)?;
+        let authoritative = |candidate: &JavaMethod| {
+            candidate.name == method.name
+                && candidate.descriptor == method.descriptor
+                && candidate.kotlin_params.is_some()
+                && candidate
+                    .library
+                    .as_ref()
+                    .is_some_and(|library| library.kotlin_declared)
+        };
+        if method.access & 8 != 0 && !declarations.iter().any(authoritative) {
+            let package = method
+                .owner
+                .rsplit_once('/')
+                .map_or("", |(package, _)| package);
+            declarations.extend(
+                self.classpath
+                    .package_methods(package, method.source_name())?
+                    .into_iter()
+                    .filter(|candidate| candidate.owner == method.owner),
+            );
+        }
         let canonical = declarations
             .iter()
-            .find(|candidate| {
-                candidate.name == method.name
-                    && candidate.descriptor == method.descriptor
-                    && candidate.kotlin_params.is_some()
-            })
+            .find(|candidate| authoritative(candidate))
             .unwrap_or(method);
-        let original = library::default_argument_method(self.classpath, canonical)?;
+        let original = if canonical.access & 8 != 0 {
+            canonical.clone()
+        } else {
+            library::default_argument_method(self.classpath, canonical)?
+        };
         if self.classpath.is_source(&original.owner) {
             return Ok(None);
         }
