@@ -253,12 +253,6 @@ fn plan(function: &crate::check::Function, functions: &[crate::check::Function])
                         "Nested suspension arguments and expressions are unsupported",
                     ));
                 }
-                if matches!(&value.kind, ValueKind::JavaCall { method, .. } if method.name.ends_with("$default"))
-                {
-                    self.error = Some(unsupported(
-                        "Imported suspend default argument calls are unsupported",
-                    ));
-                }
             } else if count != 0
                 && !matches!(&value.kind, ValueKind::Binary(operator, _, _) if operator == "&&" || operator == "||")
                 && !matches!(
@@ -808,7 +802,11 @@ fn call(
 ) -> Result<()> {
     let (receiver, args) = match &point.value.kind {
         ValueKind::Call(_, args) => (None, args.as_slice()),
-        ValueKind::JavaCall { method, args } if method.access & 8 != 0 => (None, args.as_slice()),
+        ValueKind::JavaCall { method, args } | ValueKind::MemberCall { method, args, .. }
+            if method.access & 8 != 0 =>
+        {
+            (None, args.as_slice())
+        }
         ValueKind::JavaCall { args, .. } | ValueKind::MemberCall { args, .. } => {
             (Some(&args[0]), &args[1..])
         }
@@ -863,11 +861,49 @@ fn call(
             "Suspension invocation has an unsupported physical parameter layout",
         ));
     }
-    for ((argument, slot), expected) in args.iter().zip(slots).zip(&physical) {
-        code.bytes.extend([load_opcode(&argument.ty), slot]);
-        code.adapt_value(&argument.ty, expected)?;
+    let continuation = match &point.value.kind {
+        ValueKind::JavaCall { method, .. } | ValueKind::MemberCall { method, .. }
+            if method.name.ends_with("$default") =>
+        {
+            let position = physical
+                .iter()
+                .rposition(|ty| ty.descriptor() == "Lkotlin/coroutines/Continuation;")
+                .ok_or_else(|| unsupported("Suspend default bridge has no continuation"))?;
+            let tail = &physical[position + 1..];
+            if method.access & 8 == 0
+                || tail.len() < 2
+                || tail.last() != Some(&Type::Java("java/lang/Object".into()))
+                || tail[..tail.len() - 1].iter().any(|ty| ty != &Type::Int)
+            {
+                return Err(unsupported(
+                    "Suspend default bridge has an unsupported mask layout",
+                ));
+            }
+            position
+        }
+        ValueKind::FunctionInvoke { .. } => physical.len() - 1,
+        _ => {
+            if physical
+                .last()
+                .is_none_or(|ty| ty.descriptor() != "Lkotlin/coroutines/Continuation;")
+            {
+                return Err(unsupported(
+                    "Suspend invocation has an unsupported continuation layout",
+                ));
+            }
+            physical.len() - 1
+        }
+    };
+    let mut arguments = args.iter().zip(slots);
+    for (index, expected) in physical.iter().enumerate() {
+        if index == continuation {
+            code.bytes.extend([0x19, frame]);
+        } else {
+            let (argument, slot) = arguments.next().unwrap();
+            code.bytes.extend([load_opcode(&argument.ty), slot]);
+            code.adapt_value(&argument.ty, expected)?;
+        }
     }
-    code.bytes.extend([0x19, frame]);
     match &point.value.kind {
         ValueKind::Call(index, _) => {
             let function = &code.functions[*index];
@@ -895,7 +931,19 @@ fn call(
         ValueKind::MemberCall {
             method, interface, ..
         } => {
-            if *interface {
+            if method.access & 8 != 0 {
+                let reference = if *interface {
+                    code.pool.static_interface_method(
+                        &method.owner,
+                        &method.name,
+                        &method.descriptor,
+                    )?
+                } else {
+                    code.pool
+                        .method(&method.owner, &method.name, &method.descriptor)?
+                };
+                code.reference(0xb8, reference);
+            } else if *interface {
                 let reference =
                     code.pool
                         .interface_method(&method.owner, &method.name, &method.descriptor)?;

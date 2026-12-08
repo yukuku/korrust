@@ -752,12 +752,27 @@ enum Constant {
 }
 #[derive(Default)]
 struct Pool {
+    static_interface_calls: bool,
     exposed_static_fields: HashSet<(String, String)>,
     value_classes: crate::value_abi::Registry,
     entries: Vec<Constant>,
     indices: HashMap<Constant, u16>,
 }
 impl Pool {
+    fn class_version(&self, baseline: u16) -> u16 {
+        baseline.max(if self.static_interface_calls { 52 } else { 49 })
+    }
+
+    fn static_interface_method(
+        &mut self,
+        owner: &str,
+        name: &str,
+        descriptor: &str,
+    ) -> Result<u16> {
+        self.static_interface_calls = true;
+        self.interface_method(owner, name, descriptor)
+    }
+
     fn add(&mut self, entry: Constant) -> Result<u16> {
         if let Some(index) = self.indices.get(&entry) {
             return Ok(*index);
@@ -2526,6 +2541,22 @@ impl Code<'_> {
                 args,
             } => {
                 let (params, result) = invocation_types(&method.descriptor)?;
+                if method.access & 8 != 0 {
+                    self.call_arguments(args, &params)?;
+                    let reference = if *interface {
+                        self.pool.static_interface_method(
+                            &method.owner,
+                            &method.name,
+                            &method.descriptor,
+                        )?
+                    } else {
+                        self.pool
+                            .method(&method.owner, &method.name, &method.descriptor)?
+                    };
+                    self.reference(0xb8, reference);
+                    self.adapt_value(&result, &value.ty)?;
+                    return Ok(());
+                }
                 self.receiver_arguments(args, &params)?;
                 if self.in_lambda
                     && method.access & 4 != 0
@@ -3395,7 +3426,8 @@ pub(crate) fn emit_with_bridges(
     let mut out = Vec::new();
     u4(&mut out, 0xcafebabe);
     u2(&mut out, 0);
-    u2(&mut out, 49);
+    frames::attach_missing_for_static_interfaces(&mut pool, &mut methods, owner)?;
+    u2(&mut out, pool.class_version(49));
     defaults::unique_methods(&pool, &methods)?;
     pool.write(&mut out);
     u2(&mut out, 0x0031);
@@ -5418,7 +5450,8 @@ fn emit_class_with(
     let mut out = Vec::new();
     u4(&mut out, 0xcafebabe);
     u2(&mut out, 0);
-    u2(&mut out, 52);
+    frames::attach_missing_for_static_interfaces(&mut pool, &mut methods, owner)?;
+    u2(&mut out, pool.class_version(52));
     defaults::unique_methods(&pool, &methods)?;
     pool.write(&mut out);
     u2(

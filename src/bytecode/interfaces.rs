@@ -174,7 +174,12 @@ impl Builder {
         let mut bytes = Vec::new();
         u4(&mut bytes, 0xcafebabe);
         u2(&mut bytes, 0);
-        u2(&mut bytes, self.version);
+        frames::attach_missing_for_static_interfaces(
+            &mut self.pool,
+            &mut self.methods,
+            &self.owner,
+        )?;
+        u2(&mut bytes, self.pool.class_version(self.version));
         defaults::unique_methods(&self.pool, &self.methods)?;
         self.pool.write(&mut bytes);
         u2(&mut bytes, self.flags);

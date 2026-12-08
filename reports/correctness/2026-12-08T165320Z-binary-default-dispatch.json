@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-08T16:53:20.768061+00:00",
+  "selection": "Resolve binary Kotlin class, extension, interface and suspend default-argument bridges and preserve JVM receivers, mask words and resumed values.",
+  "compiler": {
+    "source_revision": "e878c8dd2019329974cfb42600d3dd8f5379b15f",
+    "binary_sha256": "92718b3f2fe957d98fd4f8f4bfea190fd26c8dea90f7e30747cd8a6bd3219cde"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/bytecode.rs": "63f3f2ad05059587644f4f0a286773f37f72c6fde0c18585e98b20bba85cb367",
+    "src/bytecode/annotation_files.rs": "8711e34189f9b5345885ae8092cda64d374526440a479267eaa68f963577ece3",
+    "src/bytecode/class_companion.rs": "3764df7b8eaf603bcd6b1b05ca1494784c67e5d8772464f85df5ea6a072ae2af",
+    "src/bytecode/compose_lambdas.rs": "2c7ce3a8e80910928a18f2bbab3c5a962b6c182a06f919192fd3e6597f24b78c",
+    "src/bytecode/frames.rs": "f27248436a61aeb8ec0f300eb86a70b15a7fe6e0820b2ff3ddcc46058a12ba3f",
+    "src/bytecode/inline.rs": "7efd7da36342bfedece630b08edde90bd3a2156c5f0ff2d9be5d3cd6a94ea87c",
+    "src/bytecode/interfaces.rs": "b7a5a04166f03b96ee25bd24e89b1c111c6c30aee9bc4f43d6de8b445fbbf397",
+    "src/bytecode/lambdas.rs": "1718fa17afd05cf806c24d20567160afcf6a2e89b97092f7eece082ca27563ad",
+    "src/bytecode/suspend.rs": "2312e7dec075049eaba9924622a0663ddabafc2b0e85e0564e7e7164f86eb85c",
+    "src/check.rs": "e422f969d0e02c7c4824763701e36a89675b879d6ea6ee89f819c5c784726936",
+    "src/check_binary_defaults.rs": "3790193e7c1b07b30c23e1f56f3e66bac5ddc7be355b7f1d993472b590ac95fc",
+    "src/check_library.rs": "c87f9f76c911f663d19ea028e3c9359b5dfb36bc1205a1bcb0c38b8f241fcecc",
+    "src/classpath/metadata.rs": "b0126514d627804a5441b3001a123e969a875605bd257872eb491bcb1dcf918a",
+    "tests/binary_default_dispatch.rs": "112c38e86ac183c6922393ed05a03b4e8c25daeb8d8047280d2f8171883e4551",
+    "tests/binary_default_dispatch/Broken.kt": "0df6ed092468149c06f00ead21a5ec267ea1c38b77b3ab6f2deaf19478630bc0",
+    "tests/binary_default_dispatch/Calls.java": "a43a589c2036bce771de275bdf4614d7d25a73b2a5dd08ad9049847901f44646",
+    "tests/binary_default_dispatch/Consumer.kt": "af0ebd5c718a7bec80980bf098b300895dbdfca4996b8a090a30720e80ecad84",
+    "tests/binary_default_dispatch/Library.kt": "9c0161c9e80ca483ce591282a1b215f19f317758511dbba71cc80471fb22adb2",
+    "tests/binary_default_dispatch/MissingBridge.kt": "e1038c42433a8cca63e574b5162d86856b041805cb48f35519bc654bdb7d459c",
+    "tests/binary_default_dispatch/NullArgument.kt": "c3d67b23c20f9156adfb345812fe1bcbaf87d64114ff2008c5d3afcbe4a7e326",
+    "tests/binary_default_dispatch/SuspendContext.kt": "e8eacac4441789ecae50653efa0e524602393c3a99b8fae8c92a892720aea897",
+    "tests/binary_default_dispatch/WrongArgument.kt": "f2dbeaa875e2849042ec0bc94e0ca564edc8d780ce3530035c592c3dde76344d"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test binary_default_dispatch"
+  ],
+  "limitations": [
+    "Tests cover up to two mask words, both modern interface defaults and legacy DefaultImpls. Original Robolectric runtime coverage is SyncRecordingTest. Other AndroidBible rows measure individual compilation only."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/320-korrust.log",
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/320-kotlin.log",
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/androidbible-junit.json",
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/androidbible.json",
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/clippy.log",
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/feature.log",
+    "reports/correctness/2026-12-08T165320Z-binary-default-dispatch/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f"
+}

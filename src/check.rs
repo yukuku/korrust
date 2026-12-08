@@ -2803,6 +2803,8 @@ impl Checker<'_> {
                     args: values,
                 }
             }
+        } else if let Some(call) = self.binary_default_call(&method, &mut values, mask, offset)? {
+            call
         } else {
             let method = library::default_argument_method(self.classpath, &method)?;
             let dispatch = if method.access & 8 == 0 {
