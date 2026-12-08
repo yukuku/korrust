@@ -1076,6 +1076,7 @@ fn check_function(
     let signatures = Vec::new();
     let extensions = HashSet::new();
     let mut checker = Checker {
+        builder_inference: None,
         composer: None,
         composable_target: None,
         composable_body: false,
@@ -1465,6 +1466,7 @@ interface Catalog {
                 panic!()
             };
             let mut checker = Checker {
+                builder_inference: None,
                 composer: None,
                 composable_target: None,
                 composable_body: false,

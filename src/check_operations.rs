@@ -1788,6 +1788,10 @@ impl Checker<'_> {
                         "Unresolved or unsupported applicable {}extension: {name}",
                         if infix { "infix " } else { "" }
                     ),
+                )
+                .with_kind(
+                    crate::DiagnosticKind::Unclassified,
+                    "NO_APPLICABLE_EXTENSION",
                 ));
             };
             if candidates.iter().any(|method| method.unsupported) {

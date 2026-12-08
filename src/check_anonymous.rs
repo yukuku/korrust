@@ -999,6 +999,7 @@ impl Checker<'_> {
                 method_members.insert("#backing".into(), backing);
             }
             let mut checker = Checker {
+                builder_inference: None,
                 composer: None,
                 composable_target: None,
                 composable_body: false,
