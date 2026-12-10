@@ -131,3 +131,60 @@ fn check() {
     }
     std::fs::remove_dir_all(work).unwrap();
 }
+
+#[test]
+fn unchanged_upstream_local_properties_match_official_box_results() {
+    let project = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let oracle = project.join("references/kotlinc/bin/kotlinc");
+    let standard = project.join("references/kotlinc/lib/kotlin-stdlib.jar");
+    let sources =
+        project.join("references/kotlin/compiler/testData/codegen/box/delegatedProperty/local");
+    let root = std::env::temp_dir().join(format!(
+        "korrust-upstream-local-delegates-{}",
+        std::process::id()
+    ));
+    for case in [
+        "localVal",
+        "localVar",
+        "localValNoExplicitType",
+        "localVarNoExplicitType",
+        "capturedLocalValNoInline",
+        "capturedLocalVarNoInline",
+    ] {
+        let work = root.join(case);
+        let official = work.join("official");
+        let candidate = work.join("candidate");
+        let callers = work.join("callers");
+        let source = sources.join(format!("{case}.kt"));
+        run(Command::new(&oracle)
+            .arg(&source)
+            .args(["-jvm-target", "1.8", "-cp"])
+            .arg(&standard)
+            .arg("-d")
+            .arg(&official));
+        run(Command::new(env!("CARGO_BIN_EXE_korrust"))
+            .arg(&source)
+            .arg("-cp")
+            .arg(&standard)
+            .arg("-d")
+            .arg(&candidate));
+        let mut facade = case.to_owned();
+        facade[..1].make_ascii_uppercase();
+        let java = work.join("BoxCaller.java");
+        std::fs::write(&java, format!("public class BoxCaller {{ public static void main(String[] args) {{ System.out.println(foo.{facade}Kt.box()); }} }}")).unwrap();
+        run(Command::new("javac")
+            .arg("-cp")
+            .arg(std::env::join_paths([&official, &standard]).unwrap())
+            .arg("-d")
+            .arg(&callers)
+            .arg(java));
+        for provider in [&official, &candidate] {
+            let output = run(Command::new("java")
+                .args(["-Xverify:all", "-cp"])
+                .arg(std::env::join_paths([&callers, provider, &standard]).unwrap())
+                .arg("BoxCaller"));
+            assert_eq!(output.stdout, b"OK\n", "{case} from {provider:?}");
+        }
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}

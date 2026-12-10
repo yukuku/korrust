@@ -5857,7 +5857,7 @@ impl Parser {
             StatementKind::Labeled(label, Box::new(self.statement()?))
         } else if self.at("{") {
             StatementKind::Block(self.block()?)
-        } else if self.at("inner") {
+        } else if self.at("inner") && self.starts_class() {
             return Err(self
                 .error("Inner modifier requires a class member declaration")
                 .with_kind(DiagnosticKind::InvalidKotlin, "INNER_CLASS_CONTEXT_INVALID"));
