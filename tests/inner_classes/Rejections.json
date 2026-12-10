@@ -103,9 +103,9 @@
   },
   {
     "id": "local",
-    "source": "fun f(): Int { class Local(val x: Int); return Local(3).x }\n",
+    "source": "fun f(x: Int): Int { class Local { fun value(): Int = x }; return Local().value() }\n",
     "official": "accept",
-    "code": "LOCAL_CLASS_UNSUPPORTED"
+    "code": "LOCAL_CLASS_SHAPE_UNSUPPORTED"
   },
   {
     "id": "missing_receiver",
