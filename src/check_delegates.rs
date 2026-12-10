@@ -69,14 +69,23 @@ impl Checker<'_> {
         }
         get.template = Box::new(self.coerce(*get.template, property_type.clone(), offset)?);
         let set = if mutable {
-            let set = self.bind_delegate_operator(
+            let mut set = self.bind_delegate_operator(
                 &initializer.ty,
                 &metadata.ty,
                 "setValue",
                 Some(&property_type),
                 offset,
             )?;
-            self.require(&set.template, Type::Unit, offset)?;
+            set.template = Box::new(Value {
+                ty: Type::Unit,
+                kind: ValueKind::Block(
+                    vec![Statement::Expression(*set.template)],
+                    Box::new(Value {
+                        ty: Type::Unit,
+                        kind: ValueKind::Unit,
+                    }),
+                ),
+            });
             Some(set)
         } else {
             None
@@ -532,7 +541,6 @@ pub(super) fn check_property(
             ],
             source.offset,
         )?;
-        setter_checker.require(&result, Type::Unit, source.offset)?;
         methods.push(Function {
             suspend_: false,
             inline: false,
@@ -723,10 +731,15 @@ fn optional_operator(
     match invoke_operator(checker, receiver, name, arguments, offset) {
         Ok(value) => Ok(Some(value)),
         Err(error)
-            if error
-                .message
-                .starts_with("Unresolved or unsupported applicable")
-                || error.message.starts_with("Unresolved renamed declaration") =>
+            if matches!(
+                error.code,
+                "NO_APPLICABLE_EXTENSION"
+                    | "NO_APPLICABLE_OVERLOAD"
+                    | "ARGUMENT_MAPPING_MISMATCH"
+                    | "TYPE_MISMATCH"
+                    | "OPERATOR_MODIFIER_REQUIRED"
+                    | "AMBIGUOUS_OVERLOAD"
+            ) || error.message.starts_with("Unresolved renamed declaration") =>
         {
             checker.next = next;
             checker.initialized = initialized;

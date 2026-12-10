@@ -3947,7 +3947,7 @@ pub(super) fn validate_operator(function: &syntax::Function, member: bool) -> Re
         "get" => count >= 1,
         "set" => count >= 2 && (function.result_inferred || function.result == Type::Unit),
         "getValue" | "provideDelegate" => count == 2,
-        "setValue" => count == 3 && (function.result_inferred || function.result == Type::Unit),
+        "setValue" => count == 3,
         "plus" | "minus" | "times" | "div" | "rem" => count == 1,
         "unaryPlus" | "unaryMinus" | "not" => count == 0,
         "inc" | "dec" => count == 0 && (function.result_inferred || function.result != Type::Unit),
