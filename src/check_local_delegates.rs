@@ -51,6 +51,61 @@ impl Checker<'_> {
         body.push(Statement::Store(slot, value));
         Ok(name)
     }
+    fn local_property_type_parameters(
+        &self,
+        ty: &Type,
+        offset: usize,
+    ) -> Result<Vec<(u32, syntax::TypeParameter)>> {
+        let mut names = Vec::new();
+        collect_property_parameters(ty, self.classpath, offset, &mut names)?;
+        if names.is_empty() {
+            return Ok(Vec::new());
+        }
+        let class_parameters = if self.classpath.is_source_facade(&self.lambda_owner) {
+            Vec::new()
+        } else {
+            self.classpath
+                .load(&self.lambda_owner)?
+                .library
+                .map(|class| class.type_parameters)
+                .unwrap_or_default()
+        };
+        let mut next_id = class_parameters.len() as u32;
+        let mut result = Vec::new();
+        for name in names {
+            let (id, declaration) =
+                if let Some(parameter) = self.reified_parameters.iter().find(|p| p.name == name) {
+                    let id = next_id;
+                    next_id += 1;
+                    (id, parameter)
+                } else if let Some((index, parameter)) = class_parameters
+                    .iter()
+                    .enumerate()
+                    .find(|(_, p)| p.name == name)
+                {
+                    (index as u32, parameter)
+                } else {
+                    return Err(unsupported_property_type(
+                        offset,
+                        "unavailable lexical type-parameter declarations",
+                    ));
+                };
+            let mut parameter = declaration.clone();
+            for bound in &mut parameter.bounds {
+                *bound = self.resolve(bound, offset)?;
+                let mut bound_parameters = Vec::new();
+                collect_property_parameters(bound, self.classpath, offset, &mut bound_parameters)?;
+                if !bound_parameters.is_empty() {
+                    return Err(unsupported_property_type(
+                        offset,
+                        "dependent type-parameter bounds",
+                    ));
+                }
+            }
+            result.push((id, parameter));
+        }
+        Ok(result)
+    }
     pub(super) fn declare_local_delegate(
         &mut self,
         name: &str,
@@ -74,47 +129,7 @@ impl Checker<'_> {
         let declared = annotation.map(|ty| self.resolve(ty, offset)).transpose()?;
         let plan =
             self.bind_local_delegate(expression, declared, mutable, metadata.clone(), offset)?;
-        fn unsupported_type(ty: &Type, classpath: &Classpath) -> bool {
-            if library::type_owner(ty).is_some_and(|owner| classpath.is_local_class(owner)) {
-                return true;
-            }
-            match ty {
-                Type::Parameterized { arguments, .. } => arguments
-                    .iter()
-                    .filter_map(|argument| argument.ty.as_ref())
-                    .any(|ty| unsupported_type(ty, classpath)),
-                Type::Nullable(ty)
-                | Type::Platform(ty)
-                | Type::List(ty)
-                | Type::MutableList(ty)
-                | Type::FlexibleList(ty)
-                | Type::Array(ty)
-                | Type::OutArray(ty)
-                | Type::ThreadLocal(ty) => unsupported_type(ty, classpath),
-                Type::Function { params, result } | Type::SuspendFunction { params, result } => {
-                    params.iter().any(|ty| unsupported_type(ty, classpath))
-                        || unsupported_type(result, classpath)
-                }
-                Type::ReceiverFunction {
-                    receiver,
-                    params,
-                    result,
-                }
-                | Type::SuspendReceiverFunction {
-                    receiver,
-                    params,
-                    result,
-                } => {
-                    unsupported_type(receiver, classpath)
-                        || params.iter().any(|ty| unsupported_type(ty, classpath))
-                        || unsupported_type(result, classpath)
-                }
-                _ => false,
-            }
-        }
-        if unsupported_type(&plan.property_type, self.classpath) {
-            return Err(Diagnostic::new(offset, "Local delegated property types referring to local classifiers require unsupported metadata").with_kind(crate::DiagnosticKind::UnsupportedLanguage, "LOCAL_DELEGATED_TYPE_UNSUPPORTED"));
-        }
+        let type_parameters = self.local_property_type_parameters(&plan.property_type, offset)?;
         let mut body = Vec::new();
         let delegate = self.store_delegate_value(plan.initializer.clone(), offset, &mut body)?;
         let mut get_captures = Vec::new();
@@ -135,6 +150,7 @@ impl Checker<'_> {
                 name: name.into(),
                 mutable,
                 ty: plan.property_type.clone(),
+                type_parameters,
             })?;
         self.local_delegates.insert(
             slot,
@@ -232,4 +248,70 @@ impl Checker<'_> {
         }
         Ok(())
     }
+}
+
+fn unsupported_property_type(offset: usize, detail: &str) -> Diagnostic {
+    Diagnostic::new(
+        offset,
+        format!("Unsupported local delegated property metadata for {detail}"),
+    )
+    .with_kind(
+        crate::DiagnosticKind::UnsupportedLanguage,
+        "LOCAL_DELEGATED_TYPE_UNSUPPORTED",
+    )
+}
+
+fn collect_property_parameters(
+    ty: &Type,
+    classpath: &Classpath,
+    offset: usize,
+    names: &mut Vec<String>,
+) -> Result<()> {
+    if library::type_owner(ty).is_some_and(|owner| classpath.is_local_class(owner)) {
+        return Err(unsupported_property_type(offset, "local classifiers"));
+    }
+    match ty {
+        Type::Parameter { name, .. } => {
+            if !names.contains(name) {
+                names.push(name.clone());
+            }
+        }
+        Type::Parameterized { arguments, .. } => {
+            for argument in arguments.iter().filter_map(|arg| arg.ty.as_ref()) {
+                collect_property_parameters(argument, classpath, offset, names)?;
+            }
+        }
+        Type::Nullable(ty)
+        | Type::Platform(ty)
+        | Type::List(ty)
+        | Type::MutableList(ty)
+        | Type::FlexibleList(ty)
+        | Type::Array(ty)
+        | Type::OutArray(ty)
+        | Type::ThreadLocal(ty) => collect_property_parameters(ty, classpath, offset, names)?,
+        Type::ReceiverFunction {
+            receiver,
+            params,
+            result,
+        }
+        | Type::SuspendReceiverFunction {
+            receiver,
+            params,
+            result,
+        } => {
+            collect_property_parameters(receiver, classpath, offset, names)?;
+            for ty in params {
+                collect_property_parameters(ty, classpath, offset, names)?;
+            }
+            collect_property_parameters(result, classpath, offset, names)?;
+        }
+        Type::Function { params, result } | Type::SuspendFunction { params, result } => {
+            for ty in params {
+                collect_property_parameters(ty, classpath, offset, names)?;
+            }
+            collect_property_parameters(result, classpath, offset, names)?;
+        }
+        _ => {}
+    }
+    Ok(())
 }

@@ -359,7 +359,7 @@ fn legacy_check(
             inline_analysis: false,
             public_inline_body: false,
             constructor_bridge_context: false,
-            reified_parameters: Vec::new(),
+            reified_parameters: function.type_params.clone(),
             exhaustiveness_flow: false,
             extension_receivers: Vec::new(),
             receiver_labels: HashMap::new(),

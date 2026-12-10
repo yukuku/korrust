@@ -82,6 +82,9 @@ impl Metadata {
             let mut local = Proto::default();
             local.number(2, strings.id(&property.name)?);
             local.message(3, &type_proto(&property.ty, &[], &mut strings)?);
+            for (id, parameter) in &property.type_parameters {
+                local.message(4, &type_parameter_proto(parameter, *id, &[], &mut strings)?);
+            }
             local.number(
                 11,
                 32768 | 512 | 10 | if property.mutable { 256 | 1024 } else { 0 },
@@ -1077,23 +1080,7 @@ fn function_with_jvm_name(
     );
     proto.number(2, strings.id(&function.name)?);
     for (index, parameter) in function.type_params.iter().enumerate() {
-        let mut declaration = Proto::default();
-        declaration.number(1, base + index as u32);
-        declaration.number(2, strings.id(&parameter.name)?);
-        if parameter.reified {
-            declaration.number(3, 1);
-        }
-        declaration.number(
-            4,
-            match parameter.variance {
-                Variance::In => 0,
-                Variance::Out => 1,
-                Variance::Invariant => 2,
-            },
-        );
-        for bound in &parameter.bounds {
-            declaration.message(5, &type_proto(bound, imports, strings)?);
-        }
+        let declaration = type_parameter_proto(parameter, base + index as u32, imports, strings)?;
         proto.message(4, &declaration);
     }
     proto.message(3, &type_proto(&function.result, imports, strings)?);
@@ -2215,6 +2202,32 @@ pub(crate) fn for_class_companion(
     strings.finish(1, proto)
 }
 
+fn type_parameter_proto(
+    parameter: &crate::syntax::TypeParameter,
+    id: u32,
+    imports: Imports<'_>,
+    strings: &mut Strings,
+) -> Result<Proto> {
+    let mut declaration = Proto::default();
+    declaration.number(1, id);
+    declaration.number(2, strings.id(&parameter.name)?);
+    if parameter.reified {
+        declaration.number(3, 1);
+    }
+    declaration.number(
+        4,
+        match parameter.variance {
+            Variance::In => 0,
+            Variance::Out => 1,
+            Variance::Invariant => 2,
+        },
+    );
+    for bound in &parameter.bounds {
+        declaration.message(5, &type_proto(bound, imports, strings)?);
+    }
+    Ok(declaration)
+}
+
 fn classifier_parameters(
     proto: &mut Proto,
     parameters: &[crate::syntax::TypeParameter],
@@ -2225,20 +2238,7 @@ fn classifier_parameters(
         strings.parameters.insert(p.name.clone(), index as u32);
     }
     for (index, parameter) in parameters.iter().enumerate() {
-        let mut declaration = Proto::default();
-        declaration.number(1, index as u32);
-        declaration.number(2, strings.id(&parameter.name)?);
-        declaration.number(
-            4,
-            match parameter.variance {
-                Variance::In => 0,
-                Variance::Out => 1,
-                Variance::Invariant => 2,
-            },
-        );
-        for bound in &parameter.bounds {
-            declaration.message(5, &type_proto(bound, imports, strings)?);
-        }
+        let declaration = type_parameter_proto(parameter, index as u32, imports, strings)?;
         proto.message(5, &declaration);
     }
     Ok(())

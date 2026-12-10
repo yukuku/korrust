@@ -12,6 +12,7 @@ pub(crate) struct LocalProperty {
     pub name: String,
     pub mutable: bool,
     pub ty: Type,
+    pub type_parameters: Vec<(u32, crate::syntax::TypeParameter)>,
 }
 
 pub(crate) type Snapshot = std::collections::BTreeMap<(String, usize), LocalProperty>;

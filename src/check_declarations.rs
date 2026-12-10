@@ -1459,6 +1459,9 @@ pub(super) fn check_class_with_constants(
             .iter()
             .find(|method| method.function.offset == offset && method.function.name == name);
         if let Some(method) = source_method {
+            checker
+                .reified_parameters
+                .clone_from(&method.function.type_params);
             checker.validate_update_declaration(&method.function, &self_type)?;
         }
         let mut source_defaults = source_method
@@ -2445,6 +2448,7 @@ impl<'a> DeclarationContext<'a> {
             self.classes,
         )?;
         let mut checker = self.checker(receiver, u16::from(receiver), result.clone());
+        checker.reified_parameters.clone_from(&source.type_params);
         checker.validate_update_declaration(source, &Type::Java(self.owner.clone()))?;
         let mut params = Vec::new();
         if let Some(receiver) = &source.receiver {
