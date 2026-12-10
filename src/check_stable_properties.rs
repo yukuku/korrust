@@ -21,6 +21,9 @@ impl Checker<'_> {
         match &expression.kind {
             ExprKind::Name(name) => {
                 let local = self.local(name)?;
+                if self.local_delegates.contains_key(&local.slot) {
+                    return None;
+                }
                 (!local.mutable && !self.cells.contains_key(&local.slot)).then(|| {
                     let subject = Subject::Local(local.slot);
                     let ty = self.refinements.get(&subject).cloned().unwrap_or(local.ty);

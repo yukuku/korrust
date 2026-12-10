@@ -900,6 +900,7 @@ pub enum StatementKind {
     ContinueLabel(String),
     Destructure(Vec<DestructureEntry>, bool, Expr),
     Let(String, bool, Option<Type>, Expr),
+    DelegatedLocal(String, bool, Option<Type>, Expr),
     Declare(String, bool, Type),
     IndexAssign(Expr, Expr, Expr),
     IndicesAssign(Expr, Vec<Expr>, Expr),
@@ -1207,7 +1208,8 @@ fn shift_statement_offsets(statements: &mut [Statement], offset: usize) {
                 }
                 shift_expression_offsets(value, offset);
             }
-            StatementKind::Let(_, _, _, value)
+            StatementKind::DelegatedLocal(_, _, _, value)
+            | StatementKind::Let(_, _, _, value)
             | StatementKind::Assign(_, value)
             | StatementKind::AddAssign(_, value)
             | StatementKind::CompoundAssign(_, _, value)
@@ -5855,7 +5857,7 @@ impl Parser {
             StatementKind::Labeled(label, Box::new(self.statement()?))
         } else if self.at("{") {
             StatementKind::Block(self.block()?)
-        } else if self.at("inner") {
+        } else if self.at("inner") && self.starts_class() {
             return Err(self
                 .error("Inner modifier requires a class member declaration")
                 .with_kind(DiagnosticKind::InvalidKotlin, "INNER_CLASS_CONTEXT_INVALID"));
@@ -5887,13 +5889,11 @@ impl Parser {
             } else {
                 None
             };
-            if self.at("by") {
-                return Err(self
-                    .error("Local delegated properties are unsupported")
-                    .with_kind(
-                        DiagnosticKind::UnsupportedLanguage,
-                        "LOCAL_DELEGATED_PROPERTY_UNSUPPORTED",
-                    ));
+            if self.take("by") {
+                self.lines();
+                let kind = StatementKind::DelegatedLocal(name, mutable, ty, self.expr(0)?);
+                self.depth -= 1;
+                return Ok(Statement { kind, offset });
             }
             if self.take("=") {
                 self.lines();
@@ -7423,7 +7423,8 @@ impl Parser {
                     depth + 1,
                     allow_return,
                 )?,
-                StatementKind::Let(_, _, _, value)
+                StatementKind::DelegatedLocal(_, _, _, value)
+                | StatementKind::Let(_, _, _, value)
                 | StatementKind::Assign(_, value)
                 | StatementKind::AddAssign(_, value)
                 | StatementKind::CompoundAssign(_, _, value)

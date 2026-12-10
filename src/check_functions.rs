@@ -428,6 +428,7 @@ impl Checker<'_> {
             .filter(|name| !names.contains(name))
             .collect::<Vec<_>>();
         capture_names.sort();
+        let delegated_captures = self.expand_local_delegate_captures(&mut capture_names);
         let mut captures = Vec::new();
         let mut fields = Vec::new();
         let mut captured = HashMap::new();
@@ -534,6 +535,7 @@ impl Checker<'_> {
             receiver_labels: HashMap::new(),
             lambdas: self.lambdas.clone(),
             local_defaults: self.captured_default_signatures(&captured),
+            local_delegates: HashMap::new(),
             captured,
             captured_cells,
             cells: HashMap::new(),
@@ -628,6 +630,7 @@ impl Checker<'_> {
                 }
             }
         }
+        checker.install_local_delegate_captures(delegated_captures, expr.offset)?;
         if composable {
             function_params.insert(
                 0,
@@ -903,6 +906,7 @@ impl Checker<'_> {
         offset: usize,
     ) -> Result<Option<Value>> {
         let next = self.next;
+        let local_delegates = self.local_delegates.clone();
         let initialized = self.initialized.clone();
         let refinements = self.refinements.clone();
         let cells = self.cells.clone();
@@ -911,6 +915,7 @@ impl Checker<'_> {
         let contract_registration = self.contract_registration;
         let contract_facts = self.contract_facts.clone();
         let count = self.lambdas.borrow().len();
+        let local_properties_count = self.classpath.local_property_snapshot();
         let result = (|| {
             let Some(function) = self.member_property_value(receiver, name, offset)? else {
                 return Ok(None);
@@ -941,6 +946,7 @@ impl Checker<'_> {
         })();
         if result.is_err() {
             self.next = next;
+            self.local_delegates = local_delegates;
             self.initialized = initialized;
             self.refinements = refinements;
             self.cells = cells;
@@ -949,6 +955,8 @@ impl Checker<'_> {
             self.contract_registration = contract_registration;
             self.contract_facts = contract_facts;
             self.lambdas.borrow_mut().truncate(count);
+            self.classpath
+                .restore_local_properties(local_properties_count.clone());
         }
         result
     }
@@ -1491,6 +1499,7 @@ mod shadowing_tests {
             lambdas: Rc::new(RefCell::new(Vec::new())),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),
@@ -1608,6 +1617,7 @@ impl Checker<'_> {
             let saved_contract_registration = self.contract_registration;
             let saved_contract_facts = self.contract_facts.clone();
             let next = self.next;
+            let local_delegates = self.local_delegates.clone();
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let cells = self.cells.clone();
@@ -1615,6 +1625,7 @@ impl Checker<'_> {
             let changing_cells = self.changing_cells.clone();
             let loop_depth = self.loop_depth;
             let lambda_count = self.lambdas.borrow().len();
+            let local_properties_lambda_count = self.classpath.local_property_snapshot();
             self.scopes.push(HashMap::new());
             let inferred = (|| {
                 for ((name, _), ty) in function.params.iter().zip(&params) {
@@ -1636,6 +1647,7 @@ impl Checker<'_> {
             self.contract_facts = saved_contract_facts;
             self.contract_registration = saved_contract_registration;
             self.next = next;
+            self.local_delegates = local_delegates;
             self.initialized = initialized;
             self.refinements = refinements;
             self.cells = cells;
@@ -1643,6 +1655,8 @@ impl Checker<'_> {
             self.changing_cells = changing_cells;
             self.loop_depth = loop_depth;
             self.lambdas.borrow_mut().truncate(lambda_count);
+            self.classpath
+                .restore_local_properties(local_properties_lambda_count.clone());
             inferred?
         } else {
             self.resolve(&function.result, function.offset)?

@@ -62,7 +62,7 @@ fn local_capture_and_generic_inner_boundaries_remain_explicit() {
         "class Outer<T> { inner class Inner }",
         "class Outer { inner class Inner<T> }",
         "class Outer { inner class Inner(val x: Int = 1) }",
-        "fun f(): Int { class Local(val x: Int); return Local(3).x }",
+        "fun f(x: Int): Int { class Local { fun value(): Int = x }; return Local().value() }",
     ] {
         let input = SourceInput {
             identity: "/original/Unsupported.kt".into(),

@@ -4,6 +4,7 @@ impl Checker<'_> {
     pub(super) fn assigned_value(&mut self, expr: &Expr, expected: &Type) -> Result<(Value, Type)> {
         let saved = self.clone();
         let count = self.lambdas.borrow().len();
+        let local_properties_count = self.classpath.local_property_snapshot();
         if let Ok(value) = self.value_expected(expr, Some(expected)) {
             let actual = value.ty.clone();
             if let Ok(value) = self.coerce(value, expected.clone(), expr.offset) {
@@ -12,12 +13,15 @@ impl Checker<'_> {
         }
         *self = saved;
         self.lambdas.borrow_mut().truncate(count);
+        self.classpath
+            .restore_local_properties(local_properties_count.clone());
         let value = self.expected_value(expr, expected)?;
         Ok((value.clone(), value.ty))
     }
 
     pub(super) fn refinement_stable(&self, local: &Local) -> bool {
-        !local.mutable || !self.changing_cells.contains(&local.slot)
+        !self.local_delegates.contains_key(&local.slot)
+            && (!local.mutable || !self.changing_cells.contains(&local.slot))
     }
 
     pub(super) fn assigned_refinement(&mut self, slot: u8, actual: &Type) {

@@ -517,6 +517,7 @@ impl Checker<'_> {
         let initialized = self.initialized.clone();
         let refinements = self.refinements.clone();
         let lambdas = self.lambdas.borrow().len();
+        let local_properties_lambdas = self.classpath.local_property_snapshot();
         let result = (|| {
             let value = if target.is_some() {
                 self.compound_binary_value(receiver, method, right, offset)?
@@ -533,6 +534,8 @@ impl Checker<'_> {
         self.initialized = initialized;
         self.refinements = refinements;
         self.lambdas.borrow_mut().truncate(lambdas);
+        self.classpath
+            .restore_local_properties(local_properties_lambdas.clone());
         result
     }
 
@@ -716,11 +719,14 @@ impl Checker<'_> {
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let lambdas = self.lambdas.borrow().len();
+            let local_properties_lambdas = self.classpath.local_property_snapshot();
             let contextual = self.value(source);
             self.next = next;
             self.initialized = initialized;
             self.refinements = refinements;
             self.lambdas.borrow_mut().truncate(lambdas);
+            self.classpath
+                .restore_local_properties(local_properties_lambdas.clone());
             if contextual.is_ok() {
                 return Err(Diagnostic::new(
                     offset,
@@ -840,7 +846,10 @@ impl Checker<'_> {
                 });
             }
             if let Some(local) = self.local(name) {
-                if local.ty == Type::Int && local.mutable && self.initialized.contains(&local.slot)
+                if !self.local_delegates.contains_key(&local.slot)
+                    && local.ty == Type::Int
+                    && local.mutable
+                    && self.initialized.contains(&local.slot)
                 {
                     self.refinements.remove(&local.slot.into());
                     return Ok(Value {
@@ -982,7 +991,16 @@ impl Checker<'_> {
                         error
                     }
                 })?;
-            let result = if prefix { next } else { self.value(&old_expr)? };
+            let result = if prefix {
+                if matches!(&target.kind, ExprKind::Name(name) if self.local_delegate_binding(name).is_some())
+                {
+                    self.value(&target)?
+                } else {
+                    next
+                }
+            } else {
+                self.value(&old_expr)?
+            };
             Ok(Self::wrap_lets(
                 Value {
                     ty: result.ty.clone(),
@@ -1502,6 +1520,7 @@ impl Checker<'_> {
         let facts = self.contract_facts.clone();
         let registration = self.contract_registration;
         let lambdas = self.lambdas.borrow().len();
+        let local_properties_lambdas = self.classpath.local_property_snapshot();
         let source_receiver = receiver;
         let receiver = match self.value(source_receiver) {
             Ok(value) => value,
@@ -1512,6 +1531,8 @@ impl Checker<'_> {
                 self.contract_facts = facts;
                 self.contract_registration = registration;
                 self.lambdas.borrow_mut().truncate(lambdas);
+                self.classpath
+                    .restore_local_properties(local_properties_lambdas.clone());
                 if error.code == "UNRESOLVED_VALUE"
                     && self
                         .value_classifier(source_receiver)?
@@ -1580,6 +1601,8 @@ impl Checker<'_> {
             self.contract_facts = facts;
             self.contract_registration = registration;
             self.lambdas.borrow_mut().truncate(lambdas);
+            self.classpath
+                .restore_local_properties(local_properties_lambdas.clone());
             return Ok(None);
         }
         self.resolved_extension_call_expected(
@@ -2104,6 +2127,7 @@ impl Checker<'_> {
             let attempt_receiver = self.value(source)?;
             let before = self.next;
             let count = self.lambdas.borrow().len();
+            let local_properties_count = self.classpath.local_property_snapshot();
             match self.source_extension_call(
                 attempt_receiver,
                 name,
@@ -2130,6 +2154,8 @@ impl Checker<'_> {
                 Err(_) => {
                     self.next = before;
                     self.lambdas.borrow_mut().truncate(count);
+                    self.classpath
+                        .restore_local_properties(local_properties_count.clone());
                 }
             }
         }
@@ -2299,12 +2325,15 @@ impl Checker<'_> {
             let initialized = self.initialized.clone();
             let refinements = self.refinements.clone();
             let count = self.lambdas.borrow().len();
+            let local_properties_count = self.classpath.local_property_snapshot();
             let ordinary =
                 self.source_extension_call(receiver.clone(), name, args, &[], false, offset);
             self.next = next;
             self.initialized = initialized;
             self.refinements = refinements;
             self.lambdas.borrow_mut().truncate(count);
+            self.classpath
+                .restore_local_properties(local_properties_count.clone());
             missing_operator |= ordinary.is_ok();
         }
         let result = self.resolved_extension_call(
@@ -2686,6 +2715,7 @@ impl Checker<'_> {
                 let scopes = self.scopes.len();
                 let loop_depth = self.loop_depth;
                 let count = self.lambdas.borrow().len();
+                let local_properties_count = self.classpath.local_property_snapshot();
                 let inferred = self.value(initializer).and_then(|value| match value.ty {
                     Type::Function { result, .. }
                     | Type::ReceiverFunction { result, .. }
@@ -2704,6 +2734,8 @@ impl Checker<'_> {
                 self.scopes.truncate(scopes);
                 self.loop_depth = loop_depth;
                 self.lambdas.borrow_mut().truncate(count);
+                self.classpath
+                    .restore_local_properties(local_properties_count.clone());
                 return inferred;
             }
         };
@@ -2716,6 +2748,7 @@ impl Checker<'_> {
         let cell_names = self.cell_names.clone();
         let changing_cells = self.changing_cells.clone();
         let saved = self.lambdas.borrow().len();
+        let local_properties_saved = self.classpath.local_property_snapshot();
         let allow_return = self.allow_return;
         let inline_result = self.inline_result.take();
         let nonlocal_result = self.nonlocal_result.take();
@@ -2752,6 +2785,8 @@ impl Checker<'_> {
         self.cell_names = cell_names;
         self.changing_cells = changing_cells;
         self.lambdas.borrow_mut().truncate(saved);
+        self.classpath
+            .restore_local_properties(local_properties_saved.clone());
         self.allow_return = allow_return;
         self.inline_result = inline_result;
         self.nonlocal_result = nonlocal_result;
@@ -2866,12 +2901,15 @@ impl Checker<'_> {
         let initialized = self.initialized.clone();
         let refinements = self.refinements.clone();
         let count = self.lambdas.borrow().len();
+        let local_properties_count = self.classpath.local_property_snapshot();
         let result = self.java_call_types_expected(receiver, name, args, &[], expected, offset);
         if result.is_err() {
             self.next = next;
             self.initialized = initialized;
             self.refinements = refinements;
             self.lambdas.borrow_mut().truncate(count);
+            self.classpath
+                .restore_local_properties(local_properties_count.clone());
             if let Some(outer) = self.enclosing_receiver(offset)? {
                 return self.java_call_types_expected(outer, name, args, &[], expected, offset);
             }

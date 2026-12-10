@@ -1,5 +1,369 @@
 use super::*;
 
+#[derive(Clone)]
+pub(super) struct LocalDelegatePlan {
+    pub initializer: Value,
+    pub property_type: Type,
+    pub get: BoundOperator,
+    pub set: Option<BoundOperator>,
+}
+
+#[derive(Clone)]
+pub(super) struct BoundOperator {
+    pub captures: Vec<Value>,
+    capture_slots: Vec<u8>,
+    template: Box<Value>,
+    base: u16,
+    locals: u16,
+    delegate_input: u8,
+    metadata_input: u8,
+    value_input: Option<u8>,
+    input_types: Vec<Type>,
+}
+
+impl Checker<'_> {
+    pub(super) fn bind_local_delegate(
+        &mut self,
+        delegate: &Expr,
+        declared: Option<Type>,
+        mutable: bool,
+        metadata: Value,
+        offset: usize,
+    ) -> Result<LocalDelegatePlan> {
+        let original = self.value(delegate)?;
+        if matches!(original.ty, Type::Unit | Type::Null) {
+            return Err(Diagnostic::new(
+                offset,
+                "A property delegate requires a supported value type",
+            ));
+        }
+        let initializer = optional_operator(
+            self,
+            original.clone(),
+            "provideDelegate",
+            vec![local_this_reference(), metadata.clone()],
+            offset,
+        )?
+        .unwrap_or(original);
+        if matches!(initializer.ty, Type::Unit | Type::Null) {
+            return Err(Diagnostic::new(
+                offset,
+                "provideDelegate must return a supported delegate value",
+            ));
+        }
+        let mut get =
+            self.bind_delegate_operator(&initializer.ty, &metadata.ty, "getValue", None, offset)?;
+        let inferred = declared.is_none();
+        let property_type = declared.unwrap_or_else(|| get.template.ty.clone());
+        if matches!(property_type, Type::Unit | Type::Null) {
+            return Err(Diagnostic::new(
+                offset,
+                "Delegated properties require a supported property type",
+            ));
+        }
+        if inferred && has_platform(&property_type) {
+            return Err(Diagnostic::new(
+                offset,
+                "Inferred delegated platform property types require an explicit supported type annotation",
+            ));
+        }
+        get.template = Box::new(self.coerce(*get.template, property_type.clone(), offset)?);
+        let set = if mutable {
+            let mut set = self.bind_delegate_operator(
+                &initializer.ty,
+                &metadata.ty,
+                "setValue",
+                Some(&property_type),
+                offset,
+            )?;
+            set.template = Box::new(Value {
+                ty: Type::Unit,
+                kind: ValueKind::Block(
+                    vec![Statement::Expression(*set.template)],
+                    Box::new(Value {
+                        ty: Type::Unit,
+                        kind: ValueKind::Unit,
+                    }),
+                ),
+            });
+            Some(set)
+        } else {
+            None
+        };
+        Ok(LocalDelegatePlan {
+            initializer,
+            property_type,
+            get,
+            set,
+        })
+    }
+
+    fn bind_delegate_operator(
+        &mut self,
+        delegate: &Type,
+        metadata: &Type,
+        name: &str,
+        value: Option<&Type>,
+        offset: usize,
+    ) -> Result<BoundOperator> {
+        let start = self.next;
+        let initialized = self.initialized.clone();
+        let refinements = self.refinements.clone();
+        let contract_facts = self.contract_facts.clone();
+        let contract_registration = self.contract_registration;
+        let checked = (|| {
+            let delegate_input = self.allocate_typed_slot(delegate, offset)?;
+            let metadata_input = self.allocate_typed_slot(metadata, offset)?;
+            let value_input = value
+                .map(|ty| self.allocate_typed_slot(ty, offset))
+                .transpose()?;
+            let base = self.next;
+            let mut arguments = vec![
+                local_this_reference(),
+                Value {
+                    ty: metadata.clone(),
+                    kind: ValueKind::Local(metadata_input),
+                },
+            ];
+            if let (Some(ty), Some(slot)) = (value, value_input) {
+                arguments.push(Value {
+                    ty: ty.clone(),
+                    kind: ValueKind::Local(slot),
+                });
+            }
+            let mut template = invoke_operator(
+                self,
+                Value {
+                    ty: delegate.clone(),
+                    kind: ValueKind::Local(delegate_input),
+                },
+                name,
+                arguments,
+                offset,
+            )?;
+            let mut captures = std::collections::BTreeMap::new();
+            ir_walk::value(
+                &mut template,
+                &self.lambda_owner,
+                &mut |value: &mut Value, _: &str| {
+                    if let ValueKind::Local(slot) = value.kind
+                        && u16::from(slot) < start
+                    {
+                        captures.entry(slot).or_insert_with(|| value.clone());
+                    }
+                },
+            );
+            let (capture_slots, captures) = captures.into_iter().unzip();
+            Ok(BoundOperator {
+                captures,
+                capture_slots,
+                template: Box::new(template),
+                base,
+                locals: self.next - base,
+                delegate_input,
+                metadata_input,
+                value_input,
+                input_types: std::iter::once(delegate.clone())
+                    .chain(std::iter::once(metadata.clone()))
+                    .chain(value.cloned())
+                    .collect(),
+            })
+        })();
+        self.next = start;
+        self.initialized = initialized;
+        self.refinements = refinements;
+        self.contract_facts = contract_facts;
+        self.contract_registration = contract_registration;
+        checked
+    }
+
+    pub(super) fn local_delegate_read(
+        &mut self,
+        operator: &BoundOperator,
+        delegate: Value,
+        metadata: Value,
+        offset: usize,
+    ) -> Result<Value> {
+        self.instantiate_delegate_operator(operator, delegate, metadata, None, offset)
+    }
+
+    pub(super) fn local_delegate_write(
+        &mut self,
+        operator: &BoundOperator,
+        delegate: Value,
+        metadata: Value,
+        value: Value,
+        offset: usize,
+    ) -> Result<Value> {
+        self.instantiate_delegate_operator(operator, delegate, metadata, Some(value), offset)
+    }
+
+    fn instantiate_delegate_operator(
+        &mut self,
+        operator: &BoundOperator,
+        delegate: Value,
+        metadata: Value,
+        value: Option<Value>,
+        offset: usize,
+    ) -> Result<Value> {
+        if self.next + operator.locals > 256 {
+            return Err(Diagnostic::new(
+                offset,
+                "More than 256 local slots are not supported",
+            ));
+        }
+        if operator.captures.len() != operator.capture_slots.len()
+            || value.is_some() != operator.value_input.is_some()
+        {
+            return Err(Diagnostic::new(
+                offset,
+                "Invalid bound local delegate operator layout",
+            ));
+        }
+        let mut inputs = operator
+            .capture_slots
+            .iter()
+            .copied()
+            .zip(operator.captures.iter().cloned())
+            .collect::<HashMap<_, _>>();
+        inputs.insert(
+            operator.delegate_input,
+            self.coerce(delegate, operator.input_types[0].clone(), offset)?,
+        );
+        inputs.insert(
+            operator.metadata_input,
+            self.coerce(metadata, operator.input_types[1].clone(), offset)?,
+        );
+        if let (Some(slot), Some(value)) = (operator.value_input, value) {
+            inputs.insert(
+                slot,
+                self.coerce(value, operator.input_types[2].clone(), offset)?,
+            );
+        }
+        let mut template = operator.template.as_ref().clone();
+        let mut rebase = DelegateSlots {
+            base: operator.base,
+            target: self.next,
+            inputs,
+        };
+        ir_walk::value(&mut template, &self.lambda_owner, &mut rebase);
+        self.next += operator.locals;
+        Ok(template)
+    }
+}
+
+fn local_this_reference() -> Value {
+    Value {
+        ty: Type::Null,
+        kind: ValueKind::Null,
+    }
+}
+
+struct DelegateSlots {
+    base: u16,
+    target: u16,
+    inputs: HashMap<u8, Value>,
+}
+
+impl DelegateSlots {
+    fn slot(&self, slot: &mut u8) {
+        if u16::from(*slot) >= self.base {
+            *slot = (self.target + u16::from(*slot) - self.base) as u8;
+        }
+    }
+
+    fn wide_slot(&self, slot: &mut u16) {
+        if *slot >= self.base {
+            *slot = self.target + *slot - self.base;
+        }
+    }
+}
+
+impl ir_walk::Visitor for DelegateSlots {
+    fn value(&mut self, value: &mut Value, _: &str) {
+        match &mut value.kind {
+            ValueKind::Local(slot) => {
+                if let Some(input) = self.inputs.get(slot) {
+                    *value = input.clone();
+                } else {
+                    self.slot(slot);
+                }
+            }
+            ValueKind::Increment { slot, .. }
+            | ValueKind::Decrement { slot, .. }
+            | ValueKind::Let { slot, .. } => self.slot(slot),
+            ValueKind::ArrayInitialize {
+                array_slot,
+                index_slot,
+                initializer_slot,
+                ..
+            } => {
+                self.slot(array_slot);
+                self.slot(index_slot);
+                self.slot(initializer_slot);
+            }
+            ValueKind::Try {
+                exception_slot,
+                result_slot,
+                catches,
+                ..
+            } => {
+                self.slot(exception_slot);
+                if let Some(slot) = result_slot {
+                    self.slot(slot);
+                }
+                for catch in catches {
+                    self.slot(&mut catch.slot);
+                }
+            }
+            ValueKind::CompiledInline {
+                local_base,
+                lambda_bases,
+                reified_temp,
+                ..
+            } => {
+                self.wide_slot(local_base);
+                for (_, base) in lambda_bases.iter_mut().flatten() {
+                    self.wide_slot(base);
+                }
+                if let Some(slot) = reified_temp {
+                    self.wide_slot(slot);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn statement(&mut self, statement: &mut Statement, _: &str) {
+        match statement {
+            Statement::Store(slot, _) => self.slot(slot),
+            Statement::ForIterator {
+                iterator_slot,
+                slot,
+                ..
+            } => {
+                self.slot(iterator_slot);
+                self.slot(slot);
+            }
+            Statement::ForEach {
+                slot,
+                iterable_slot,
+                index_slot,
+                ..
+            } => {
+                self.slot(slot);
+                self.slot(iterable_slot);
+                self.slot(index_slot);
+            }
+            Statement::ForUntil { slot, end_slot, .. } => {
+                self.slot(slot);
+                self.slot(end_slot);
+            }
+            _ => {}
+        }
+    }
+}
+
 pub(super) struct DelegatedProperty {
     pub field: ClassField,
     pub methods: Vec<Function>,
@@ -177,7 +541,6 @@ pub(super) fn check_property(
             ],
             source.offset,
         )?;
-        setter_checker.require(&result, Type::Unit, source.offset)?;
         methods.push(Function {
             suspend_: false,
             inline: false,
@@ -368,10 +731,15 @@ fn optional_operator(
     match invoke_operator(checker, receiver, name, arguments, offset) {
         Ok(value) => Ok(Some(value)),
         Err(error)
-            if error
-                .message
-                .starts_with("Unresolved or unsupported applicable")
-                || error.message.starts_with("Unresolved renamed declaration") =>
+            if matches!(
+                error.code,
+                "NO_APPLICABLE_EXTENSION"
+                    | "NO_APPLICABLE_OVERLOAD"
+                    | "ARGUMENT_MAPPING_MISMATCH"
+                    | "TYPE_MISMATCH"
+                    | "OPERATOR_MODIFIER_REQUIRED"
+                    | "AMBIGUOUS_OVERLOAD"
+            ) || error.message.starts_with("Unresolved renamed declaration") =>
         {
             checker.next = next;
             checker.initialized = initialized;

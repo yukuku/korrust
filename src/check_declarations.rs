@@ -668,6 +668,7 @@ pub(super) fn check_class_with_constants(
         lambdas: lambdas.clone(),
         captured: HashMap::new(),
         local_defaults: HashMap::new(),
+        local_delegates: HashMap::new(),
         captured_cells: HashMap::new(),
         cells: HashMap::new(),
         cell_names: HashSet::new(),
@@ -857,6 +858,7 @@ pub(super) fn check_class_with_constants(
                 lambdas: lambdas.clone(),
                 captured: HashMap::new(),
                 local_defaults: HashMap::new(),
+                local_delegates: HashMap::new(),
                 captured_cells: HashMap::new(),
                 cells: HashMap::new(),
                 cell_names: HashSet::new(),
@@ -1363,6 +1365,7 @@ pub(super) fn check_class_with_constants(
             lambdas: lambdas.clone(),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),
@@ -1456,6 +1459,9 @@ pub(super) fn check_class_with_constants(
             .iter()
             .find(|method| method.function.offset == offset && method.function.name == name);
         if let Some(method) = source_method {
+            checker
+                .reified_parameters
+                .clone_from(&method.function.type_params);
             checker.validate_update_declaration(&method.function, &self_type)?;
         }
         let mut source_defaults = source_method
@@ -2373,6 +2379,7 @@ impl<'a> DeclarationContext<'a> {
             lambdas: self.lambdas.clone(),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),
@@ -2441,6 +2448,7 @@ impl<'a> DeclarationContext<'a> {
             self.classes,
         )?;
         let mut checker = self.checker(receiver, u16::from(receiver), result.clone());
+        checker.reified_parameters.clone_from(&source.type_params);
         checker.validate_update_declaration(source, &Type::Java(self.owner.clone()))?;
         let mut params = Vec::new();
         if let Some(receiver) = &source.receiver {
@@ -3943,7 +3951,7 @@ pub(super) fn validate_operator(function: &syntax::Function, member: bool) -> Re
         "get" => count >= 1,
         "set" => count >= 2 && (function.result_inferred || function.result == Type::Unit),
         "getValue" | "provideDelegate" => count == 2,
-        "setValue" => count == 3 && (function.result_inferred || function.result == Type::Unit),
+        "setValue" => count == 3,
         "plus" | "minus" | "times" | "div" | "rem" => count == 1,
         "unaryPlus" | "unaryMinus" | "not" => count == 0,
         "inc" | "dec" => count == 0 && (function.result_inferred || function.result != Type::Unit),
@@ -4399,7 +4407,8 @@ fn constructor_assignment_block(
             break;
         }
         match &statement.kind {
-            StatementKind::Let(_, _, _, value)
+            StatementKind::DelegatedLocal(_, _, _, value)
+            | StatementKind::Let(_, _, _, value)
             | StatementKind::Assign(_, value)
             | StatementKind::AddAssign(_, value)
             | StatementKind::CompoundAssign(_, _, value)
@@ -4483,7 +4492,9 @@ fn constructor_assignment_block(
             }
         }
         match &statement.kind {
-            StatementKind::Let(name, _, _, _) | StatementKind::Declare(name, _, _) => {
+            StatementKind::Let(name, _, _, _)
+            | StatementKind::DelegatedLocal(name, _, _, _)
+            | StatementKind::Declare(name, _, _) => {
                 locals.insert(name.clone());
             }
             StatementKind::Destructure(names, _, _) => {

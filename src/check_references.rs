@@ -2,6 +2,8 @@ use super::*;
 
 impl Checker<'_> {
     pub(super) fn callable_reference(&mut self, expr: &Expr, expected: &Type) -> Result<Value> {
+        self.reject_local_delegate_reference(expr)?;
+
         let (value, binding) =
             self.with_reference_target(expr, expected, |checker, lambda, suspend_| {
                 if suspend_ {

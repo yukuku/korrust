@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "kind": "correctness",
+  "status": "passed",
+  "created_at": "2026-12-10T10:58:00.191640+00:00",
+  "selection": "Local delegated val and var properties, including operator resolution, captured storage, evaluation order, JVM reflection and Kotlin metadata. The unchanged upstream box cases and dedicated differential fixtures compare Korrust to Kotlin 2.3.21. The AndroidBible checks compile the original VersionDownloadWorker.kt, SongSearchSheet.kt and SearchToolbarComposeTest.kt individually on their restored Gradle classpaths.",
+  "compiler": {
+    "source_revision": "b224f1f1221337ea729da656a70f20bcc3b0f739",
+    "binary_sha256": "4bd245671cba2153ca7843eebdcc392fe582a785a8cec1eaa7323bc036b41836"
+  },
+  "reference_compiler": {
+    "version": "2.3.21",
+    "compiler_jar_sha256": "e4348091143f7077be6816f75992216bc94c065649441f9f7f6af0eed0a9b3a7"
+  },
+  "changed_sources_sha256": {
+    "src/check.rs": "66717dfd66c11d360671ce67db18bf417ecc7196d2b83eb600fa58ecc4e15d1c",
+    "src/check_anonymous.rs": "85db4caf7d853ad1885c974bb55a6a4cf82b803934f03898470574c28dd64020",
+    "src/check_assignment_flow.rs": "e2100b56fb8ec9d71f79c5a62ac6519dbd7a472aa577b3cff07729d867d919f6",
+    "src/check_captures.rs": "96800a66aea7d902bb22eda04989255a6ec93d21ca6858b483199872fc50df9c",
+    "src/check_constructor_inference.rs": "1b81bb4feba72c2f18a8aa0f035f126cb9b1c45bd1fb88908a44f2c8ca568c9e",
+    "src/check_declarations.rs": "84d60e01aa90c95904c349173c1a95397cda89e730967e968bd18e3064e3da94",
+    "src/check_delegates.rs": "33eadf800ea6c3e028ea71699dcd6e093de06f002c23cc18dadb66fc13c23636",
+    "src/check_functions.rs": "facc31746c70981b4b0a3e219e127d9e3b868376c6f81b35675cdad21070c4aa",
+    "src/check_interfaces.rs": "c6643b5a9c43c93c80c911e66d17c4f351999348ca55d65f40c24c44992abe0c",
+    "src/check_local_delegates.rs": "7c0a6bfde8a439a2cd29075dab35aa52c24016dddc58b11394cfff3936676e43",
+    "src/check_member_extensions.rs": "a23eb78c9be9ec853493d3e2e4b830a068b80d19cd48309a3e3f5993846e0905",
+    "src/check_objects.rs": "84a3f73167a2bdd4b7155542fef6653d35eaa1e5f5095fc10200e6506bb476c5",
+    "src/check_operations.rs": "9a1f8e13bf7bd3302d02401223395025b6cbfc3e119559242d212ff9eaa0ed36",
+    "src/check_references.rs": "cce359530b8d87483ff256d7d4f531e586dfef60a3ad61aecd70c8039ba82a32",
+    "src/check_relations.rs": "90097dac9cbb45239e5a4c33cadb9fc8a4c4d356350abf2d3c22c6e923fdf9ff",
+    "src/check_stable_properties.rs": "99125bb202ccd93e19e3f6854be32d472b4b0c928549bf1621f6160bf72ff500",
+    "src/classpath.rs": "0ca83374f9d66f8441142d2c69023a1187d7c1e3c3a24ebb2a073d8bc029fa4c",
+    "src/classpath/local_properties.rs": "7bc9ce7d1bf0438600c0eedc1ad245b4cfb9512ed16e28ff7335089a8fa99eec",
+    "src/lib.rs": "8a478b9401f3b4d327f35e0752199b3339abe51fd8bf6067783d82571670adb3",
+    "src/local_classes.rs": "6acedc7751c49a5aa8e99b93705facc642878f6a86c29e1c502ae442cf04c611",
+    "src/local_delegate_jvm.rs": "36bc396df95135719a6846a313620b3e644059ff977b9cfd6b31ddd7655924a5",
+    "src/metadata.rs": "6c57226399e329e5cc559ca6426db710132046dd1b30f022675ccfd521ef0f27",
+    "src/syntax.rs": "c8b010280b270650e0205721b4aeea34fb21fd29d7521bf55f06dfdf9b1585a9",
+    "tests/declarations_syntax.rs": "edb696ff9b4206a4f8cad8fe8c54a780b88e33c76bb5f43c9efc3c4d0f0865a7",
+    "tests/inner_classes.rs": "5e853c0776ca589dd48c42290514ace4dcacb6eeefb69d7f7145e5a4fbcb5e91",
+    "tests/inner_classes/Rejections.json": "4cde84617107e76d711468bc5e3fa3575b7311ae132ecdb859bd552f233de2c0",
+    "tests/local_delegate_type_parameters.rs": "362a4f3a06405557d8d17ee29de5b1af7e97c4b66b2ec6a4b7e5758179c7dffc",
+    "tests/local_delegate_type_parameters/Cell.kt": "e4268832138b02f3497d60df03e2a41cfe990d6f08603eb0655ee1520d8a8a94",
+    "tests/local_delegate_type_parameters/Dependent.kt": "bf883a58549629b7cbd50851c7c800f6be21a92c53134599c271d20d6ace5b57",
+    "tests/local_delegate_type_parameters/Driver.java": "3a0f964b205d7ac4ff7551b0bbe4aaaeddc34e956e0357114299456cb2722542",
+    "tests/local_delegate_type_parameters/Properties.kt": "30052c4b50ce21106e63e01b95ef6d77ea8b97f7892d267106b4123113af48d6",
+    "tests/local_delegates.rs": "818bcf24c5a3ca580ee14cf4edaa7ed504a7ba2c9ecb6942f31ef12cc7eaf31b",
+    "tests/local_delegates/Caller.java": "a922945f13e0472409a55bb35aa5301a7db4f3ba5dc821dcd243ae601b1aabc5",
+    "tests/local_delegates/Consumer.kt": "9d6b030fa2d60c5503b89045d32d364b0001a908a6547810dfd7731e6960cf77",
+    "tests/local_delegates/Library.kt": "19e51d1f4ad45f05f94138a4444df68143f45596bc44d215bb1e692d3ce788d7",
+    "tests/local_delegates/MetadataCheck.java": "dbe87b08d686d03dad9392a859cae3453b6a90b4ae9fa48faf80c516f604579b",
+    "tests/local_delegates/MissingSet.kt": "bbc65fdc7e98a5e56149da35aadde5f8f9024e7c5ad8f22813ea64f33dd1f827",
+    "tests/local_delegates/NonOperator.kt": "9605f3827e53c76b9d4ceda55aa2b1dede0b8def4b6e04a8d754d3dd45d7dbbe",
+    "tests/local_delegates/Smartcast.kt": "c9a333605c54ad2d768b9970bcd8b5ec63614e1cd5a19fd9bc06d74e190d91f3",
+    "tests/local_delegates/ValWrite.kt": "bed4f372659085e16671f7ea5cc258d834a8e8bfad8d17975e5dd2d5eede76d6",
+    "tests/local_delegates/WrongGetType.kt": "d26d883adf6b0cb2be5acb7832c4e65ce63013d950370f39fa98482b93b1a17e",
+    "tests/local_delegates/WrongSetType.kt": "1e4d7543bb729424fd64e9152bd19992d32698181625f3ad92c05e1225f931e0",
+    "tests/local_delegates/WrongThis.kt": "ca1caa4f798a02a93c8e80fe6de0eb7a3024287b8a5e46766ed54913d35e92d9",
+    "tests/local_delegates/java/delegates/library/JavaResultCell.java": "f68cfa9ae11c08d4a0b88973d75b3ce5f6c59063d842a41e021d516478c1f742",
+    "tests/local_delegation_boundary.rs": "b01b058df558c1d0be6b8285035ae533bc85ee827cd842ce08e17b43532767d6"
+  },
+  "reproduction_commands": [
+    ". /workspace/korrust-setup/env.sh",
+    "export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUST_MIN_STACK=33554432 CARGO_BUILD_JOBS=2",
+    "cargo build --offline --locked",
+    "cargo clippy --locked --offline --all-targets -- -D warnings",
+    "cargo test --locked --offline --lib -- --test-threads=3",
+    "cargo test --locked --offline --test local_delegates --test local_delegation_boundary --test local_delegate_type_parameters --test declarations_syntax --test inner_classes",
+    "recheck_dir=$(mktemp -d)",
+    "/workspace/work/delivery/app-recheck target/debug/korrust \"$recheck_dir\" 159,227,287"
+  ],
+  "limitations": [
+    "Taking a callable reference to a local delegated property is unsupported. Dependent generic bounds in local delegate metadata are unsupported. The unchanged AndroidBible entries report individual compile outcomes only. The selected cases do not measure complete application compatibility."
+  ],
+  "evidence": [
+    "reports/correctness/2026-12-10T105800Z-local-delegates/androidbible.json",
+    "reports/correctness/2026-12-10T105800Z-local-delegates/clippy.log",
+    "reports/correctness/2026-12-10T105800Z-local-delegates/feature.log",
+    "reports/correctness/2026-12-10T105800Z-local-delegates/library.log"
+  ],
+  "androidbible_classpath_receipt_sha256": "c862661b85ec8cbbdd9ee5a3b5b8aae6e26537f918dde675c2859b2a6787e03f",
+  "upstream_box_cases": [
+    {
+      "source": "references/kotlin/compiler/testData/codegen/box/delegatedProperty/local/localVal.kt",
+      "source_sha256": "7f96e2a9ce61544aeeeeb3369651c43ee9056de7696e96e353e39c3b0d45a24c",
+      "official_box_result": "OK",
+      "candidate_box_result": "OK"
+    },
+    {
+      "source": "references/kotlin/compiler/testData/codegen/box/delegatedProperty/local/localVar.kt",
+      "source_sha256": "d0d4962860bcd810183f121b00bdae15cde285bbade33bcfd800bfa23ce38a0b",
+      "official_box_result": "OK",
+      "candidate_box_result": "OK"
+    },
+    {
+      "source": "references/kotlin/compiler/testData/codegen/box/delegatedProperty/local/localValNoExplicitType.kt",
+      "source_sha256": "c2b9c6fce242ed85a33f4e375ce06722208c6b3919949b08593fa348a7702433",
+      "official_box_result": "OK",
+      "candidate_box_result": "OK"
+    },
+    {
+      "source": "references/kotlin/compiler/testData/codegen/box/delegatedProperty/local/localVarNoExplicitType.kt",
+      "source_sha256": "e7fe0e2e3359369cb1a666700089b2334ed9bfdb2413830d6473b760757a044a",
+      "official_box_result": "OK",
+      "candidate_box_result": "OK"
+    },
+    {
+      "source": "references/kotlin/compiler/testData/codegen/box/delegatedProperty/local/capturedLocalValNoInline.kt",
+      "source_sha256": "a141e1c2f6fd2031f3a48ac6c416981c72faf6d88681c13de7bdff2232cbafcb",
+      "official_box_result": "OK",
+      "candidate_box_result": "OK"
+    },
+    {
+      "source": "references/kotlin/compiler/testData/codegen/box/delegatedProperty/local/capturedLocalVarNoInline.kt",
+      "source_sha256": "c3f5ff17c6f5c022964720d6b41f43f5778e8b1412270f938220f592418db20a",
+      "official_box_result": "OK",
+      "candidate_box_result": "OK"
+    }
+  ],
+  "reference_runtime_sha256": {
+    "kotlin-stdlib.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a",
+    "kotlin-reflect.jar": "33e37d9dfa86c7a29ab34e975b5f4a1287b458878611051f3485652220c1a2cb"
+  }
+}

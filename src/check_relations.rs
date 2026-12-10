@@ -1308,10 +1308,12 @@ impl Checker<'_> {
         }));
         let mut probe = self.clone();
         probe.builder_inference = Some(state.clone());
+        let local_properties = self.classpath.local_property_snapshot();
         let count = self.lambdas.borrow().len();
         let checkpoint = self.label_returns.checkpoint();
         let checked =
             probe.infer_lambda_result(&pattern, expr, substitutions, fixed, parameters, None);
+        self.classpath.restore_local_properties(local_properties);
         self.lambdas.borrow_mut().truncate(count);
         ReturnContext::restore(checkpoint);
         checked?;
@@ -1382,6 +1384,7 @@ impl Checker<'_> {
             })
         {
             let mut probe = self.clone();
+            let local_properties = self.classpath.local_property_snapshot();
             let count = self.lambdas.borrow().len();
             let inferred = probe.with_reference_target(expr, pattern, |checker, lambda, _| {
                 checker.infer_lambda_result(
@@ -1393,6 +1396,7 @@ impl Checker<'_> {
                     label,
                 )
             });
+            self.classpath.restore_local_properties(local_properties);
             self.lambdas.borrow_mut().truncate(count);
             inferred?;
             return Ok(());
@@ -1420,6 +1424,7 @@ impl Checker<'_> {
             let saved_contract_registration = self.contract_registration;
             let saved_contract_facts = self.contract_facts.clone();
             let next = self.next;
+            let local_delegates = self.local_delegates.clone();
             let initialized = self.initialized.clone();
             let slot = self.allocate_typed_slot(&receiver, expr.offset)?;
             let receiver = Local {
@@ -1443,6 +1448,7 @@ impl Checker<'_> {
             self.contract_facts = saved_contract_facts;
             self.contract_registration = saved_contract_registration;
             self.next = next;
+            self.local_delegates = local_delegates;
             self.initialized = initialized;
             return inferred;
         }
@@ -1542,11 +1548,13 @@ impl Checker<'_> {
         let saved_contract_registration = self.contract_registration;
         let saved_contract_facts = self.contract_facts.clone();
         let next = self.next;
+        let local_delegates = self.local_delegates.clone();
         let initialized = self.initialized.clone();
         let refinements = self.refinements.clone();
         let cells = self.cells.clone();
         let cell_names = self.cell_names.clone();
         let changing_cells = self.changing_cells.clone();
+        let local_properties = self.classpath.local_property_snapshot();
         let count = self.lambdas.borrow().len();
         let allow_return = self.allow_return;
         self.allow_return = false;
@@ -1589,11 +1597,13 @@ impl Checker<'_> {
         self.contract_facts = saved_contract_facts;
         self.contract_registration = saved_contract_registration;
         self.next = next;
+        self.local_delegates = local_delegates;
         self.initialized = initialized;
         self.refinements = refinements;
         self.cells = cells;
         self.cell_names = cell_names;
         self.changing_cells = changing_cells;
+        self.classpath.restore_local_properties(local_properties);
         self.lambdas.borrow_mut().truncate(count);
         let inferred = inferred?;
         let mut inferred_types = return_types.borrow().clone();
@@ -1740,12 +1750,14 @@ impl Checker<'_> {
             return self.value(arg);
         }
         let previous = self.clone();
+        let local_properties = self.classpath.local_property_snapshot();
         let lambda_count = self.lambdas.borrow().len();
         let original = self.value(arg);
         if original.as_ref().is_ok_and(|v| !unresolved_list(&v.ty)) {
             return original;
         }
         *self = previous;
+        self.classpath.restore_local_properties(local_properties);
         self.lambdas.borrow_mut().truncate(lambda_count);
         self.argument_value(arg, &expected)
     }
@@ -1980,6 +1992,7 @@ impl Checker<'_> {
                 && !library.type_parameters.iter().any(|p| p.only_input_types)
             {
                 let saved = self.clone();
+                let local_properties = self.classpath.local_property_snapshot();
                 let lambdas = self.lambdas.borrow().len();
                 let checked = self.argument_with_result_hint(
                     arg,
@@ -1993,6 +2006,7 @@ impl Checker<'_> {
                 };
                 if needs_context {
                     *self = saved;
+                    self.classpath.restore_local_properties(local_properties);
                     self.lambdas.borrow_mut().truncate(lambdas);
                     postponed.push((arg.clone(), *index));
                     continue;
@@ -2506,6 +2520,7 @@ mod tests {
             lambdas: Rc::new(RefCell::new(Vec::new())),
             captured: HashMap::new(),
             local_defaults: HashMap::new(),
+            local_delegates: HashMap::new(),
             captured_cells: HashMap::new(),
             cells: HashMap::new(),
             cell_names: HashSet::new(),

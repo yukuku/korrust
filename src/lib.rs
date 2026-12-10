@@ -8,6 +8,7 @@ mod inner_classes;
 mod jvm_descriptor;
 mod local_classes;
 mod local_classes_jvm;
+mod local_delegate_jvm;
 mod metadata;
 mod object_lowering;
 mod value_abi;
@@ -1781,17 +1782,25 @@ fn emit_unit_without_annotations(
             .zip(checked.class.companion.as_ref())
             .map(|(source, checked)| {
                 metadata::for_class_companion(source, checked, &module.imports)
+                    .and_then(|value| {
+                        value.with_local_properties(
+                            &_classpath.local_properties(&format!("{internal_name}$Companion")),
+                        )
+                    })
                     .and_then(|value| value.in_module(module_name))
             })
             .transpose()?;
-        return bytecode::emit_checked_enum(
+        let mut files = bytecode::emit_checked_enum(
             checked,
             internal_name,
             file_name,
             &metadata::for_enum(source, checked, internal_name, &module.imports)?
+                .with_local_properties(&_classpath.local_properties(internal_name))?
                 .in_module(module_name)?,
             companion_metadata.as_ref(),
-        );
+        )?;
+        local_delegate_jvm::apply(&mut files, _classpath)?;
+        return Ok(files);
     }
     let CheckedUnit::Module(typed) = checked else {
         return Err(Diagnostic::new(0, "Expected checked declaration"));
@@ -1907,6 +1916,7 @@ fn emit_unit_without_annotations(
             file_name,
             &_classpath.value_classes(),
         )?;
+        local_delegate_jvm::apply(&mut files, _classpath)?;
         Ok(files)
     };
     if module.interface_decl.is_some() {
@@ -1916,7 +1926,14 @@ fn emit_unit_without_annotations(
             .ok_or_else(|| Diagnostic::new(0, "Interface checking did not produce an interface"))?;
         let metadata = metadata::for_interfaces(module, internal_name, Some(declaration))?
             .into_iter()
-            .map(|(owner, value)| Ok((owner, value.in_module(module_name)?)))
+            .map(|(owner, value)| {
+                Ok((
+                    owner.clone(),
+                    value
+                        .with_local_properties(&_classpath.local_properties(&owner))?
+                        .in_module(module_name)?,
+                ))
+            })
             .collect::<Result<std::collections::BTreeMap<_, _>>>()?;
         return with_lambdas(bytecode::emit_interfaces(
             declaration,
@@ -1943,6 +1960,7 @@ fn emit_unit_without_annotations(
                 declaration.serializable,
                 declaration,
             )?
+            .with_local_properties(&_classpath.local_properties(internal_name))?
             .in_module(module_name)?,
             &typed.lambdas,
         )?);
@@ -1950,7 +1968,14 @@ fn emit_unit_without_annotations(
     if let Some(declaration) = &module.object_decl {
         let metadata = metadata::for_constant_objects(module, internal_name)?
             .into_iter()
-            .map(|(owner, metadata)| Ok((owner, metadata.in_module(module_name)?)))
+            .map(|(owner, metadata)| {
+                Ok((
+                    owner.clone(),
+                    metadata
+                        .with_local_properties(&_classpath.local_properties(&owner))?
+                        .in_module(module_name)?,
+                ))
+            })
             .collect::<Result<std::collections::BTreeMap<_, _>>>()?;
         return with_lambdas(bytecode::emit_objects(
             declaration,
@@ -1977,7 +2002,13 @@ fn emit_unit_without_annotations(
                 )
             })
             .transpose()?
-            .map(|metadata| metadata.in_module(module_name))
+            .map(|metadata| {
+                metadata
+                    .with_local_properties(
+                        &_classpath.local_properties(&format!("{internal_name}$Companion")),
+                    )?
+                    .in_module(module_name)
+            })
             .transpose()?;
         return with_lambdas(bytecode::emit_class_files(
             declaration,
@@ -1993,6 +2024,7 @@ fn emit_unit_without_annotations(
                 internal_name,
                 &module.imports,
             )?
+            .with_local_properties(&_classpath.local_properties(internal_name))?
             .in_module(module_name)?
             .with_value_abi(_classpath.value_classes(), internal_name)?,
             companion_metadata.as_ref(),
@@ -2006,6 +2038,7 @@ fn emit_unit_without_annotations(
             internal_name,
             file_name,
             &metadata::for_checked_package(module, typed)?
+                .with_local_properties(&_classpath.local_properties(internal_name))?
                 .in_module(module_name)?
                 .with_value_abi(_classpath.value_classes(), internal_name)?,
             bridges,

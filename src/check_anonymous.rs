@@ -174,6 +174,45 @@ impl Checker<'_> {
                 written.extend(captures::free_written_names(body, &bound));
             }
         }
+        for method in methods.iter().chain(own_methods) {
+            let mut bound = members.clone();
+            bound.extend(method.params.iter().map(|p| p.0.clone()));
+            if captures::free_names(&method.body, &bound)
+                .iter()
+                .any(|name| self.local_delegate_binding(name).is_some())
+            {
+                return Err(Diagnostic::new(
+                    offset,
+                    "Anonymous object captures of local delegated properties are unsupported",
+                )
+                .with_kind(
+                    crate::DiagnosticKind::UnsupportedLanguage,
+                    "LOCAL_DELEGATED_ANONYMOUS_CAPTURE_UNSUPPORTED",
+                ));
+            }
+        }
+        for property in properties {
+            let mut bound = members.clone();
+            bound.push("field".into());
+            let mut free = captures::free_names(&property.body, &bound);
+            if let Some((parameter, body)) = &property.setter {
+                bound.push(parameter.clone());
+                free.extend(captures::free_names(body, &bound));
+            }
+            if free
+                .iter()
+                .any(|name| self.local_delegate_binding(name).is_some())
+            {
+                return Err(Diagnostic::new(
+                    offset,
+                    "Anonymous object captures of local delegated properties are unsupported",
+                )
+                .with_kind(
+                    crate::DiagnosticKind::UnsupportedLanguage,
+                    "LOCAL_DELEGATED_ANONYMOUS_CAPTURE_UNSUPPORTED",
+                ));
+            }
+        }
         self.mark_changing_captures(written);
         let owner = format!("{}$object${offset}", self.lambda_owner);
         let mut parent = "java/lang/Object".to_string();
@@ -1024,6 +1063,7 @@ impl Checker<'_> {
                 receiver_labels: HashMap::new(),
                 lambdas: self.lambdas.clone(),
                 local_defaults: self.captured_default_signatures(&captured),
+                local_delegates: HashMap::new(),
                 captured: captured.clone(),
                 captured_cells: captured_cells.clone(),
                 cells: HashMap::new(),

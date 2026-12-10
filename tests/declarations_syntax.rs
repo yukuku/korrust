@@ -54,7 +54,7 @@ fn labels_and_try_finally_compile_with_structured_blocks() {
 #[test]
 fn delegated_properties_resolve_source_operator_protocols() {
     accepts(
-        "import kotlin.reflect.KProperty\nclass Cell(var value: Int) { operator fun provideDelegate(owner: Any?, property: KProperty<*>): Cell = this; operator fun getValue(owner: Any?, property: KProperty<*>): Int = value; operator fun setValue(owner: Any?, property: KProperty<*>, input: Int) { value = input } }\nclass Box { var score: Int by Cell(3) }\nfun run(): Int { val box = Box(); box.score = 8; return box.score }",
+        "import kotlin.reflect.KProperty\nclass Cell(var value: Int) { operator fun provideDelegate(owner: Any?, property: KProperty<*>): Cell = this; operator fun getValue(owner: Any?, property: KProperty<*>): Int = value; operator fun setValue(owner: Any?, property: KProperty<*>, input: Int): Int { value = input; return 42 } }\nclass Box { var score: Int by Cell(3) }\nfun run(): Int { val box = Box(); box.score = 8; return box.score }",
     );
 }
 
@@ -72,9 +72,9 @@ fn invalid_delegate_operator_contracts_are_rejected() {
     let classpath: Vec<PathBuf> = standard.is_file().then_some(standard).into_iter().collect();
     for source in [
         "import kotlin.reflect.KProperty\nclass Cell { fun getValue(owner: Any?, property: KProperty<*>): Int = 1 }\nclass Box { val score: Int by Cell() }",
-        "import kotlin.reflect.KProperty\nclass Cell { operator fun getValue(owner: Any?, property: KProperty<*>): Int = 1; operator fun setValue(owner: Any?, property: KProperty<*>, input: Int): Int = input }\nclass Box { var score: Int by Cell() }",
+        "import kotlin.reflect.KProperty\nclass Cell { operator fun getValue(owner: Any?, property: KProperty<*>): Int = 1; operator fun setValue(owner: Any?, property: KProperty<*>, input: String): Int = 0 }\nclass Box { var score: Int by Cell() }",
         "import kotlin.reflect.KProperty\nclass Cell { operator fun getValue(owner: String, property: KProperty<*>): Int = 1 }\nclass Box { val score: Int by Cell() }",
-        "import kotlin.reflect.KProperty\nclass Cell { operator fun provideDelegate(owner: Any?, property: KProperty<*>): Cell = this; operator fun provideDelegate(owner: Box, property: Any?): Cell = this; operator fun getValue(owner: Any?, property: KProperty<*>): Int = 1 }\nclass Box { val score: Int by Cell() }",
+        "import kotlin.reflect.KProperty\nclass Cell { operator fun getValue(owner: Any?, property: KProperty<*>): Int = 1; operator fun getValue(owner: Box, property: Any?): Int = 2 }\nclass Box { val score: Int by Cell() }",
     ] {
         assert!(
             compile_all_with_classpath(source, "InvalidDelegate.kt", &classpath).is_err(),

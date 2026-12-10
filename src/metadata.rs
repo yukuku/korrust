@@ -19,6 +19,93 @@ pub(crate) struct Metadata {
 }
 
 impl Metadata {
+    pub(crate) fn with_local_properties(
+        mut self,
+        properties: &[crate::classpath::LocalProperty],
+    ) -> Result<Self> {
+        if properties.is_empty() {
+            return Ok(self);
+        }
+        if !matches!(self.kind, 1 | 2) {
+            return Err(Diagnostic::new(
+                0,
+                "Local delegate metadata requires a class or package container",
+            )
+            .with_kind(
+                crate::DiagnosticKind::UnsupportedLanguage,
+                "LOCAL_DELEGATE_CONTAINER_UNSUPPORTED",
+            ));
+        }
+        let bytes = self
+            .data1
+            .iter()
+            .flatten()
+            .skip(1)
+            .map(|unit| {
+                u8::try_from(*unit)
+                    .map_err(|_| Diagnostic::new(0, "Invalid generated Kotlin metadata"))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut offset = 0;
+        let mut length = 0usize;
+        let mut shift = 0;
+        loop {
+            let byte = *bytes
+                .get(offset)
+                .ok_or_else(|| Diagnostic::new(0, "Missing Kotlin string table"))?;
+            offset += 1;
+            length |= usize::from(byte & 127) << shift;
+            if byte & 128 == 0 {
+                break;
+            }
+            shift += 7;
+            if shift >= usize::BITS {
+                return Err(Diagnostic::new(0, "Invalid Kotlin string table length"));
+            }
+        }
+        let end = offset
+            .checked_add(length)
+            .filter(|end| *end <= bytes.len())
+            .ok_or_else(|| Diagnostic::new(0, "Invalid Kotlin string table"))?;
+        let mut table = Proto(bytes[offset..end].to_vec());
+        let mut payload = Proto(bytes[end..].to_vec());
+        let original_count = self.data2.len();
+        let mut strings = Strings {
+            values: self.data2,
+            raw_values: self.raw_data2,
+            ..Strings::default()
+        };
+        for (index, value) in strings.values.iter().enumerate() {
+            strings.indices.entry(value.clone()).or_insert(index as u32);
+        }
+        for property in properties {
+            let mut local = Proto::default();
+            local.number(2, strings.id(&property.name)?);
+            local.message(3, &type_proto(&property.ty, &[], &mut strings)?);
+            for (id, parameter) in &property.type_parameters {
+                local.message(4, &type_parameter_proto(parameter, *id, &[], &mut strings)?);
+            }
+            local.number(
+                11,
+                32768 | 512 | 10 | if property.mutable { 256 | 1024 } else { 0 },
+            );
+            payload.message(102, &local);
+        }
+        if strings.values.len() > original_count {
+            let mut record = Proto::default();
+            record.number(1, (strings.values.len() - original_count) as u32);
+            table.message(1, &record);
+        }
+        let mut encoded = Proto::default();
+        encoded.varint(table.0.len() as u64);
+        encoded.0.extend(table.0);
+        encoded.0.extend(payload.0);
+        self.data1 = encode_bytes(&encoded.0);
+        self.data2 = strings.values;
+        self.raw_data2 = strings.raw_values;
+        Ok(self)
+    }
+
     pub(crate) fn in_module(mut self, module_name: &str) -> Result<Self> {
         if module_name == "main" {
             return Ok(self);
@@ -993,23 +1080,7 @@ fn function_with_jvm_name(
     );
     proto.number(2, strings.id(&function.name)?);
     for (index, parameter) in function.type_params.iter().enumerate() {
-        let mut declaration = Proto::default();
-        declaration.number(1, base + index as u32);
-        declaration.number(2, strings.id(&parameter.name)?);
-        if parameter.reified {
-            declaration.number(3, 1);
-        }
-        declaration.number(
-            4,
-            match parameter.variance {
-                Variance::In => 0,
-                Variance::Out => 1,
-                Variance::Invariant => 2,
-            },
-        );
-        for bound in &parameter.bounds {
-            declaration.message(5, &type_proto(bound, imports, strings)?);
-        }
+        let declaration = type_parameter_proto(parameter, base + index as u32, imports, strings)?;
         proto.message(4, &declaration);
     }
     proto.message(3, &type_proto(&function.result, imports, strings)?);
@@ -2131,6 +2202,32 @@ pub(crate) fn for_class_companion(
     strings.finish(1, proto)
 }
 
+fn type_parameter_proto(
+    parameter: &crate::syntax::TypeParameter,
+    id: u32,
+    imports: Imports<'_>,
+    strings: &mut Strings,
+) -> Result<Proto> {
+    let mut declaration = Proto::default();
+    declaration.number(1, id);
+    declaration.number(2, strings.id(&parameter.name)?);
+    if parameter.reified {
+        declaration.number(3, 1);
+    }
+    declaration.number(
+        4,
+        match parameter.variance {
+            Variance::In => 0,
+            Variance::Out => 1,
+            Variance::Invariant => 2,
+        },
+    );
+    for bound in &parameter.bounds {
+        declaration.message(5, &type_proto(bound, imports, strings)?);
+    }
+    Ok(declaration)
+}
+
 fn classifier_parameters(
     proto: &mut Proto,
     parameters: &[crate::syntax::TypeParameter],
@@ -2141,20 +2238,7 @@ fn classifier_parameters(
         strings.parameters.insert(p.name.clone(), index as u32);
     }
     for (index, parameter) in parameters.iter().enumerate() {
-        let mut declaration = Proto::default();
-        declaration.number(1, index as u32);
-        declaration.number(2, strings.id(&parameter.name)?);
-        declaration.number(
-            4,
-            match parameter.variance {
-                Variance::In => 0,
-                Variance::Out => 1,
-                Variance::Invariant => 2,
-            },
-        );
-        for bound in &parameter.bounds {
-            declaration.message(5, &type_proto(bound, imports, strings)?);
-        }
+        let declaration = type_parameter_proto(parameter, index as u32, imports, strings)?;
         proto.message(5, &declaration);
     }
     Ok(())

@@ -8,6 +8,8 @@ mod import_classes;
 mod inherited_classifiers;
 mod inline_defaults;
 mod jdk_modules;
+mod local_properties;
+pub(crate) use local_properties::LocalProperty;
 pub(crate) mod jvm_builtins;
 mod metadata;
 pub(crate) mod nested;
@@ -81,6 +83,7 @@ pub(crate) struct Classpath {
     value_scopes: std::cell::RefCell<std::collections::HashMap<String, value_names::ValueScope>>,
     lexical_parents: std::cell::RefCell<std::collections::HashMap<String, String>>,
     local_classes: std::cell::RefCell<std::collections::HashSet<String>>,
+    local_properties: std::cell::RefCell<std::collections::BTreeMap<(String, usize), LocalProperty>>,
     nested_access: std::cell::RefCell<std::collections::HashMap<String, u16>>,
     source_files: std::cell::RefCell<std::collections::HashMap<String, (String, bool)>>,
     source_stable_getters: std::cell::RefCell<std::collections::HashSet<(String, String)>>,
@@ -1192,6 +1195,7 @@ impl Classpath {
             value_scopes: Default::default(),
             lexical_parents: Default::default(),
             local_classes: Default::default(),
+            local_properties: Default::default(),
             nested_access: Default::default(),
             source_files: Default::default(),
             source_stable_getters: Default::default(),

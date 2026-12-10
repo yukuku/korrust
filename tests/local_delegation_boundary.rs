@@ -1,15 +1,27 @@
-use korrust::{DiagnosticKind, compile};
+use korrust::{DiagnosticKind, SourceInput, compile_batch_with_classpath};
+use std::path::PathBuf;
 
 #[test]
-fn local_property_delegates_are_explicit_boundaries() {
+fn reflective_local_delegated_references_remain_an_explicit_boundary() {
+    let standard =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("references/kotlinc/lib/kotlin-stdlib.jar");
     for source in [
-        "fun f(): Int { val value by lazy { 1 }; return value }",
-        "fun f(): Int { val value: Int by lazy { 1 }; return value }",
-        "fun f(): Int { var value by kotlin.properties.Delegates.notNull<Int>(); value = 1; return value }",
+        "fun f() { val value by lazy { 1 }; val reference: () -> Int = ::value }",
+        "fun f() { val value by lazy { 1 }; val reference = ::value }",
     ] {
-        let error = compile(source, "Local.kt").err().unwrap();
-        assert_eq!(error.kind, DiagnosticKind::UnsupportedLanguage);
-        assert_eq!(error.code, "LOCAL_DELEGATED_PROPERTY_UNSUPPORTED");
-        assert_eq!(error.offset, source.find("by").unwrap());
+        let input = SourceInput {
+            identity: "Local.kt".into(),
+            file_name: "Local.kt".into(),
+            source: source.into(),
+        };
+        let error = compile_batch_with_classpath(
+            &[input],
+            std::slice::from_ref(&standard),
+            "local_boundary",
+        )
+        .err()
+        .unwrap();
+        assert_eq!(error.kind, DiagnosticKind::UnsupportedLanguage, "{error:?}");
+        assert_eq!(error.code, "LOCAL_DELEGATED_REFERENCE_UNSUPPORTED");
     }
 }
